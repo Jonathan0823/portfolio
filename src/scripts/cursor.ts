@@ -11,6 +11,7 @@ import { createPixelPointer } from './pixel-pointer';
 import { pointerStateFor } from './pointer-sprite';
 import { onScrollbar } from './scrollbar';
 import { spawnShockwave } from './shockwave';
+import { isOverText } from './text-hit';
 
 /** on <html> while the pixel pointer is drawn; global.css hides the native cursor under it, except over text fields */
 const DRAWN_CLASS = 'has-pixel-pointer';
@@ -23,7 +24,7 @@ const TEXT_FIELD = 'input,textarea,select,[contenteditable]';
 
 /**
  * The site's only cursor, for a hovering mouse without reduced motion: a small pixel arrow locked 1:1 to the pointer
- * that becomes the hot arrow or a named shape over clickable things, a ring around logos, a shockwave on click,
+ * that becomes the hot arrow or a named shape over clickable things, an I-beam over selectable text, a ring around logos, a shockwave on click,
  * and a hold-to-charge that can hit the whole page. It leaves no mark inside the fields: their surfaces answer the same
  * pointer, and a charged blast, as a Wave (surface-waves.ts).
  */
@@ -50,11 +51,21 @@ export function mountCursor(fields: HeroField[]): () => void {
     overTextField = !!target?.closest(TEXT_FIELD);
     const named = target?.closest<HTMLElement>('[data-cursor]')?.dataset.cursor;
     overShape = isShapeName(named);
-    pointer.setState(pointerStateFor(named, !!target?.closest(CLICKABLE)));
+    const clickable = !!target?.closest(CLICKABLE);
+    // the text hit test is the costly one, so it only runs where an I-beam could show
+    const overText =
+      !!target &&
+      !overTextField &&
+      !overShape &&
+      !clickable &&
+      !target.closest('[data-nav-magnet]') &&
+      isOverText(x, y, target);
+    pointer.setState(pointerStateFor(named, clickable, overText));
     // the in-field look is the same for the arrow and the hot arrow, so over a nav item keep the hot one's colours
     pointer.setInField(pointInField(fields, x, y) && !target?.closest('[data-nav-magnet]'));
     syncVisible();
-    hint.move(x, y, !!target?.closest(`${CLICKABLE},${OWN_CLICK}`));
+    // the hint steps aside over text too, so it never covers what is being read
+    hint.move(x, y, overText || !!target?.closest(`${CLICKABLE},${OWN_CLICK}`));
   };
 
   const onMove = (e: MouseEvent) => {

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { HEAT_PALETTE } from './pixel-math';
-import { FIELD_OUTLINE, INK, hasFieldLook, invertedColor, pointerStateFor, spriteFor } from './pointer-sprite';
+import {
+  FIELD_OUTLINE,
+  INK,
+  haloOffset,
+  hasFieldLook,
+  invertedColor,
+  pointerStateFor,
+  spriteFor,
+} from './pointer-sprite';
 
 describe('pointerStateFor', () => {
   it('uses the named shape for [data-cursor] targets', () => {
@@ -51,5 +59,20 @@ describe('spriteFor', () => {
   });
   it('caches', () => {
     expect(spriteFor('plus')).toBe(spriteFor('plus'));
+  });
+});
+
+describe('the I-beam', () => {
+  it('shows over text only when nothing is named or clickable', () => {
+    expect(pointerStateFor(undefined, false, true)).toBe('text');
+    expect(pointerStateFor(undefined, true, true)).toBe('hot');
+    expect(pointerStateFor('eye', false, true)).toBe('eye');
+  });
+
+  it('is centred on the pointer, with the halo round it, and inverts in a field', () => {
+    const { cells, ax, ay } = spriteFor('text');
+    expect([ax * 2, ay * 2]).toEqual([Math.max(...cells.map((c) => c.x)) + 1, Math.max(...cells.map((c) => c.y)) + 1]);
+    expect(haloOffset('text')).toEqual({ x: 0, y: 0 });
+    expect(hasFieldLook('text')).toBe(true);
   });
 });
