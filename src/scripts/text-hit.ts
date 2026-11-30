@@ -25,6 +25,21 @@ export function hasOwnText(el: { childNodes: ArrayLike<{ nodeType: number; textC
   return Array.from(el.childNodes).some((n) => n.nodeType === 3 && !!n.textContent?.trim());
 }
 
+type SelectStyle = { getPropertyValue(name: string): string };
+
+/**
+ * `user-select` is not inherited: a child of an unselectable element can still compute to `auto`. The nearest element
+ * that sets a value decides. WebKit knows only the prefixed name.
+ */
+export function isSelectable<T extends { parentElement: T | null }>(el: T, styleOf: (el: T) => SelectStyle): boolean {
+  for (let node: T | null = el; node; node = node.parentElement) {
+    const style = styleOf(node);
+    const value = style.getPropertyValue('user-select') || style.getPropertyValue('-webkit-user-select');
+    if (value && value !== 'auto') return value !== 'none';
+  }
+  return true;
+}
+
 function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   if (document.caretPositionFromPoint) {
     const pos = document.caretPositionFromPoint(x, y);
@@ -46,7 +61,7 @@ export function isOverText(x: number, y: number, target: Element): boolean {
   // the text must belong to what is on top at this point, not to something covered or merely nearby
   if (!el || !target.contains(el) || el.closest('.sr-only,svg,canvas')) return false;
   const style = getComputedStyle(el);
-  if (style.userSelect === 'none' || style.visibility !== 'visible') return false;
+  if (style.visibility !== 'visible' || !isSelectable(el, getComputedStyle)) return false;
   const lineHeight = lineHeightOf(style.lineHeight, style.fontSize);
   // the caret snaps to the nearest character even from empty space, so check the point is really on one
   const range = document.createRange();

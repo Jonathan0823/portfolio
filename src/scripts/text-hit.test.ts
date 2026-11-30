@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasOwnText, lineHeightOf, onGlyph } from './text-hit';
+import { hasOwnText, lineHeightOf, onGlyph, isSelectable } from './text-hit';
 
 describe('lineHeightOf', () => {
   it('reads a pixel line height and estimates a normal one from the font size', () => {
@@ -30,5 +30,25 @@ describe('hasOwnText', () => {
   it('counts only non-blank text nodes that are direct children', () => {
     expect(hasOwnText({ childNodes: [node(1, 'inside a child'), node(3, ' word ')] })).toBe(true);
     expect(hasOwnText({ childNodes: [node(1, 'inside a child'), node(3, '\n  ')] })).toBe(false);
+  });
+});
+
+describe('isSelectable', () => {
+  type Node = { value: string; parentElement: Node | null };
+  const chain = (...values: string[]): Node =>
+    values.reduceRight<Node | null>((parentElement, value) => ({ value, parentElement }), null)!;
+  const styleOf = (n: Node) => ({ getPropertyValue: (name: string) => (name === 'user-select' ? n.value : '') });
+
+  it('follows the nearest element that sets a value', () => {
+    expect(isSelectable(chain('auto', 'auto'), styleOf)).toBe(true);
+    expect(isSelectable(chain('auto', 'none'), styleOf)).toBe(false);
+    expect(isSelectable(chain('text', 'none'), styleOf)).toBe(true);
+  });
+
+  it('reads the prefixed name where it is the only one', () => {
+    const webkit = (n: Node) => ({
+      getPropertyValue: (name: string) => (name === '-webkit-user-select' ? n.value : ''),
+    });
+    expect(isSelectable(chain('auto', 'none'), webkit)).toBe(false);
   });
 });
