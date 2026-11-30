@@ -1,4 +1,11 @@
-// The hold-and-release blast: how charged a hold is, how hard it throws a mascot, and where a thrown mascot lands.
+// The hold-and-release blast: how charged a hold is, how hard it throws a mascot, where a thrown mascot lands, and how it
+// tumbles and recovers (stepFly, stepStunned).
+import type { Actor } from './hero-actor';
+import { startHop } from './hero-hop';
+import { newLook, type Look } from './hero-look';
+
+/** the pull on a mascot thrown by a blast */
+const GRAVITY = 2600;
 
 /** a press shorter than this is a click, not a hold */
 export const BLAST_MIN_MS = 220;
@@ -54,4 +61,55 @@ export function floorUnder(
   let floor = Infinity;
   for (const l of tops) if (x >= l.x && x <= l.x + l.w && l.top >= y - 2) floor = Math.min(floor, l.top);
   return floor === Infinity ? fallback : floor;
+}
+
+/** a mascot thrown by a blast starts tumbling */
+export function launch(a: Actor, t: Throw): void {
+  Object.assign(a, { mode: 'fly', t: 0, vx: t.vx, vy: t.vy, spin: t.spin, ang: 0, sx: 0.8, sy: 1.25, shuffled: false });
+  a.bobs = 0;
+}
+
+export interface FlyCtx {
+  dt: number;
+  /** the mascot's width, px, and the width of the stage */
+  w: number;
+  stageW: number;
+  /** the y it lands on, falling at x from y */
+  floorAt(x: number, y: number): number;
+  /** it has hit the headline: a puff of sparks at x, y */
+  burst(x: number, y: number): void;
+}
+
+/** thrown by a blast: tumbling through the air until it lands on the headline again */
+export function stepFly(a: Actor, c: FlyCtx): Look {
+  a.vy += GRAVITY * c.dt;
+  a.x += a.vx * c.dt;
+  const fromY = a.y;
+  a.y += a.vy * c.dt;
+  a.ang += a.spin * c.dt;
+  if (a.x < 0 || a.x > c.stageW - c.w) {
+    a.x = Math.max(0, Math.min(c.stageW - c.w, a.x));
+    a.vx *= -0.5;
+    a.spin *= -0.5;
+  }
+  a.leg = Math.floor(a.t / 0.05) % 2 ? 1 : 0;
+  // eyes shut: tumbling
+  const look = newLook({ tilt: a.ang, tsx: 0.92, tsy: 1.1, blink: true });
+  const ground = c.floorAt(a.x + c.w / 2, fromY);
+  if (a.vy > 0 && a.y >= ground && a.t > 0.08) {
+    a.y = ground;
+    a.mode = 'stunned';
+    a.t = 0;
+    a.sx = 1.35;
+    a.sy = 0.66;
+    c.burst(a.x + c.w / 2, a.y);
+  }
+  return look;
+}
+
+/** dazed for a moment, then back to its place on the name */
+export function stepStunned(a: Actor, w: number): Look {
+  const look = newLook({ blink: true, tilt: Math.sin(a.t * 30) * 3 * Math.max(0, 1 - a.t / 0.5) });
+  if (a.t > 0.55) startHop(a, a.home, 0.4, 30, 'idle', w);
+  return look;
 }

@@ -15,6 +15,9 @@ export interface View {
   height: number;
 }
 
+/** px of bleed around each colour's shape, hiding antialiasing seams between neighbouring colours */
+const SEAM_BLEED = 0.6;
+
 /** px above the host's bottom to a sprite's lowest point */
 const feetPx = (v: View, pose: Pose) => v.base * v.cell + (pose.F * v.cell) / 2;
 /** px above the host's bottom to the lava's surface against the letters' feet */
@@ -40,12 +43,29 @@ export function drawMascot(
   ctx.translate(pose.P * unit + (sprite.width * unit) / 2, bottom);
   if (pose.tilt) ctx.rotate((pose.tilt * Math.PI) / 180);
   ctx.scale(pose.sx, pose.sy);
+  const at = (r: Rect) => [
+    r.x * unit - (sprite.width * unit) / 2,
+    (r.y - sprite.height) * unit,
+    r.w * unit,
+    r.h * unit,
+  ];
   const fill = (r: Rect) => {
     ctx.fillStyle = r.color;
-    ctx.fillRect(r.x * unit - (sprite.width * unit) / 2, (r.y - sprite.height) * unit, r.w * unit, r.h * unit);
+    ctx.fillRect(...(at(r) as [number, number, number, number]));
   };
-  sprite.body.forEach(fill);
-  (sprite.legs[pose.leg] ?? []).forEach(fill);
+  // the body and legs are one shape per colour: separate rects would leave hairline seams where they meet
+  // once the sprite is scaled, squashed or tilted off the pixel grid
+  const solid = [...sprite.body, ...(sprite.legs[pose.leg] ?? [])];
+  for (const color of new Set(solid.map((r) => r.color))) {
+    ctx.beginPath();
+    for (const r of solid) if (r.color === color) ctx.rect(...(at(r) as [number, number, number, number]));
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = SEAM_BLEED;
+    ctx.fill();
+    // a sliver of bleed also closes seams between neighbouring colours
+    ctx.stroke();
+  }
   if (blink) [...sprite.lids, ...sprite.squint].forEach(fill);
   else sprite.eyes.forEach(fill);
   ctx.restore();

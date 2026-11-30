@@ -1,9 +1,25 @@
 // A mascot on the hero show's stage: what it is doing, and how it behaves while idling on the name.
 import type { MascotSprite } from './mascot-sprites';
 import type { Letter } from './hero-headline';
+import { newFall, type FallState } from './hero-fall';
+import { newLook, type Look } from './hero-look';
 
 export type Mode =
-  'wait' | 'ooze' | 'fall' | 'land' | 'panic' | 'hop' | 'dwell' | 'caught' | 'fly' | 'stunned' | 'idle';
+  | 'wait'
+  | 'ooze'
+  | 'hang'
+  | 'fall'
+  | 'land'
+  | 'dizzy'
+  | 'panic'
+  | 'hop'
+  | 'push'
+  | 'dwell'
+  | 'proud'
+  | 'caught'
+  | 'fly'
+  | 'stunned'
+  | 'idle';
 /** what a hop leads to when it lands */
 export type Then = 'fix' | 'home' | 'idle';
 export interface Hop {
@@ -43,6 +59,8 @@ export interface Actor {
   leg: 0 | 1;
   hop: Hop;
   panicFrom: number;
+  /** the hang, fall and rebound it is in the middle of */
+  fall: FallState;
   /** idle: seconds to the next thing it does, the hops left in the current one, progress in a hop */
   evIn: number;
   bobs: number;
@@ -95,6 +113,7 @@ export function makeActor(
     leg: 0,
     hop: { x0: 0, y0: 0, x1: 0, y1: 0, dur: 1, h: 0 },
     panicFrom: 0,
+    fall: newFall(),
     evIn: 2,
     bobs: 0,
     bobT: 0,
@@ -122,15 +141,6 @@ export function bob(a: Actor, n: number, h: number): void {
   a.bobH = h;
 }
 
-/** what a mode asks of the body this frame: lifted and turned, and the squash it is easing toward */
-export interface Look {
-  lift: number;
-  tilt: number;
-  tsx: number;
-  tsy: number;
-  blink: boolean;
-}
-
 export interface IdleCtx {
   dt: number;
   now: number;
@@ -151,13 +161,10 @@ export function stepIdle(a: Actor, c: IdleCtx): Look {
   const w = a.sprite.width * c.unit;
   const h = a.sprite.height * c.unit;
   const phase = a.name === 'pi' ? 1.7 : 0;
-  const look: Look = {
-    lift: 0,
-    tilt: 0,
+  const look = newLook({
     tsy: 1 + 0.03 * Math.sin(c.now / 650 + phase),
     tsx: 1 - 0.015 * Math.sin(c.now / 650 + phase),
-    blink: false,
-  };
+  });
   const dist = Math.hypot(c.ptr.x - (a.x + w / 2), c.ptr.y - (a.y - h / 2));
   const lean = Math.max(-1, Math.min(1, (c.ptr.x - (a.x + w / 2)) / 280));
   look.tilt = Math.abs(c.ptr.x) < 1e3 ? lean * (a.name === 'pi' ? 7 : 4) : 0;
