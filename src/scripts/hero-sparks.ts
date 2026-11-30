@@ -1,10 +1,23 @@
-// The hero show's sparks: bursts where a mascot lands, the ring that closes in while a blast charges, and the
-// shockwave that leaves when it is let go. Drawn as square pixels in the lava's colours.
+// The hero show's sparks: bursts and dust where a mascot lands, glints where a letter is put straight, the ring that
+// closes in while a blast charges, and the shockwave that leaves when it is let go. Drawn as square pixels in the lava's colours.
 
 const HOT = ['#FFC43C', '#FF7A28', '#E5484D'];
 const PIXEL = 5;
 const SPARK_S = 0.5;
 const WAVE_S = 0.45;
+/** dust slides sideways and fades over this long, and glints fly out and fade over this long (seconds) */
+const DUST_S = 0.45;
+const GLINT_S = 0.2;
+const DUST = ['#CFC6B8', '#B8AFA2', '#D9D0BF'];
+/** a glint's four pixels fly out in these directions, this far (px), starting this far above the letter */
+const GLINT_DIRECTIONS = [
+  [-1, -0.6],
+  [1, -0.6],
+  [-0.4, -1],
+  [0.4, -1],
+];
+const GLINT_REACH = 18;
+const GLINT_LIFT = 4;
 
 interface Spark {
   x: number;
@@ -13,6 +26,21 @@ interface Spark {
   vy: number;
   born: number;
   c: string;
+}
+interface Dust {
+  x: number;
+  y: number;
+  dir: 1 | -1;
+  travel: number;
+  born: number;
+  c: string;
+}
+interface Glint {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  born: number;
 }
 interface Wave {
   x: number;
@@ -24,6 +52,10 @@ interface Wave {
 export interface Sparks {
   /** n sparks thrown up from a point */
   burst(x: number, y: number, n: number, now: number): void;
+  /** n puffs of dust sliding out sideways, to both sides, from a point */
+  dust(x: number, y: number, n: number, now: number): void;
+  /** four pixels of light flashing outward from a point, where a letter has been put straight */
+  glint(x: number, y: number, now: number): void;
   /** the shockwave and the sparks thrown out in every direction by a blast */
   blast(x: number, y: number, charge: number, now: number): void;
   draw(ctx: CanvasRenderingContext2D, now: number): void;
@@ -39,7 +71,17 @@ const snap = (v: number) => Math.round(v / PIXEL) * PIXEL;
 export function createSparks(): Sparks {
   const sparks: Spark[] = [];
   const waves: Wave[] = [];
+  const dusts: Dust[] = [];
+  const glints: Glint[] = [];
   return {
+    dust(x, y, n, now) {
+      for (const dir of [-1, 1] as const)
+        for (let i = 0; i < n; i++)
+          dusts.push({ x, y: y - rnd(0, 6), dir, travel: rnd(30, 90), born: now, c: DUST[i % 3] });
+    },
+    glint(x, y, now) {
+      for (const [dx, dy] of GLINT_DIRECTIONS) glints.push({ x, y, dx, dy, born: now });
+    },
     burst(x, y, n, now) {
       for (let i = 0; i < n; i++)
         sparks.push({ x, y, vx: rnd(-130, 130), vy: -rnd(100, 300), born: now, c: HOT[i % 3] });
@@ -103,8 +145,36 @@ export function createSparks(): Sparks {
         ctx.fillStyle = s.c;
         ctx.fillRect(snap(s.x + s.vx * age), snap(s.y + s.vy * age + 700 * age * age), PIXEL, PIXEL);
       }
+      for (let i = dusts.length - 1; i >= 0; i--) {
+        const s = dusts[i];
+        const p = (now - s.born) / 1000 / DUST_S;
+        if (p > 1) {
+          dusts.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = 1 - p;
+        ctx.fillStyle = s.c;
+        // quick at first, then slowing to a stop
+        ctx.fillRect(snap(s.x + s.dir * s.travel * (1 - (1 - p) * (1 - p))), snap(s.y), PIXEL, PIXEL);
+      }
+      for (let i = glints.length - 1; i >= 0; i--) {
+        const gl = glints[i];
+        const p = (now - gl.born) / 1000 / GLINT_S;
+        if (p > 1) {
+          glints.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = 1 - p;
+        ctx.fillStyle = HOT[0];
+        ctx.fillRect(
+          snap(gl.x + gl.dx * GLINT_REACH * p),
+          snap(gl.y + gl.dy * GLINT_REACH * p - GLINT_LIFT),
+          PIXEL,
+          PIXEL,
+        );
+      }
       ctx.globalAlpha = 1;
     },
-    busy: () => sparks.length > 0 || waves.length > 0,
+    busy: () => sparks.length > 0 || waves.length > 0 || dusts.length > 0 || glints.length > 0,
   };
 }

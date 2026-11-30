@@ -51,7 +51,7 @@ Clawd and Pi, two pixel characters. In the footer they stand on the Wordmark's l
 _Avoid_: Cameo, sprites, pets
 
 **Mishap**:
-The hero's mascot intro, once after the Ignite has settled: Clawd slides out of the lava onto the headline, knocks "Hi, I'm" crooked, panics and straightens it letter by letter, then Pi drops from the lava and Clawd catches him; both end up idling on "Eguin". The headline is drawn on a canvas only while letters are crooked and is never touched afterwards.
+The hero's mascot intro, once after the Ignite has settled: Clawd slides out of the lava, hangs from it a moment (wriggling, then peeking down), lets go and falls onto the headline. The landing freezes the show for a beat, shakes the headline, kicks up dust and knocks "Hi, I'm" crooked in a ripple outward from where he hit; he rebounds, sees stars, panics, then hops letter to letter shoving each one straight, so the letters squash under him and wobble back like jelly, and ends with two proud bobs. Then Pi hangs and drops from the lava onto Clawd, who catches him; both end up idling on "Eguin". The headline is drawn on a canvas only while letters are crooked and is never touched afterwards.
 _Avoid_: Cutscene, hero animation, drip
 
 **Blast**:
