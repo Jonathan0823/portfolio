@@ -282,6 +282,8 @@ export function stepDrop(a: Actor, c: FallCtx): Look {
     const squashed = a.name === 'pi' ? PI_LANDING_SQUASH : clawdLandSquash(0);
     a.sx = squashed.sx;
     a.sy = squashed.sy;
+    // the frame's easing would pull the squash back toward the fall's stretch; pin it so it holds through the hit-stop
+    look.pin = squashed;
     c.landed(a);
   }
   return look;
