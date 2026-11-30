@@ -4,42 +4,33 @@ import StatIcon from './StatIcon.astro';
 import type { StatIconName } from '@/lib/stat-icons';
 import { getGithubStats } from '@/lib/github-stats';
 import { CODING_SINCE } from '@/lib/profile';
-import { formatDuration, formatMonth, wholeYearsSince } from '@/lib/role-timeline';
+import { formatDuration, wholeYearsSince } from '@/lib/role-timeline';
 import { GRID, skillIcon } from '@/lib/skill-icons';
 
 const { calendar } = await getGithubStats();
 const days = calendar.weeks.flatMap((w) => w.days).sort((a, b) => a.date.localeCompare(b.date));
-const short = (d: string) =>
-  new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 let best = days[0],
   run = 0,
-  streak = 0,
-  streakEnd = 0;
-days.forEach((d, i) => {
+  streak = 0;
+days.forEach((d) => {
   if (d.count > best.count) best = d;
   run = d.count > 0 ? run + 1 : 0;
-  if (run > streak) {
-    streak = run;
-    streakEnd = i;
-  }
+  if (run > streak) streak = run;
 });
 const years = formatDuration(wholeYearsSince(CODING_SINCE, new Date()) * 12);
 const stats: { icon?: StatIconName; value: string; label: string; logos?: ReturnType<typeof skillIcon>[] }[] = [
   {
     icon: 'fire',
     value: String(streak),
-    label:
-      streak >= days.length
-        ? 'days in a row, every day of the last 12 months'
-        : `days in a row, my longest streak (${short(days[streakEnd - streak + 1].date)} to ${short(days[streakEnd].date)})`,
+    label: streak >= days.length ? 'Day commit streak' : 'Longest streak, in days',
   },
-  { icon: 'bolt', value: String(best.count), label: `contributions in a single day, on ${short(best.date)}` },
+  { icon: 'bolt', value: String(best.count), label: 'Most contributions in one day' },
   {
     value: 'Go and TypeScript',
-    label: 'what I write most, then Python and Rust',
+    label: 'Main languages',
     logos: [skillIcon({ icon: 'go' }), skillIcon({ icon: 'typescript' })],
   },
-  { icon: 'prompt', value: years, label: `writing code, since ${formatMonth(CODING_SINCE)}` },
+  { icon: 'prompt', value: years, label: 'Writing code' },
 ];
 ---
 
