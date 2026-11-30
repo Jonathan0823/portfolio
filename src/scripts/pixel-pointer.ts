@@ -1,6 +1,6 @@
 import { HEAT_PALETTE } from './pixel-math';
 import { POP_MS, approach, chargeScale, clampLevel, popScale, smoothstep } from './cursor-math';
-import { INK, hasFieldLook, invertedColor, spriteFor, type PointerState } from './pointer-sprite';
+import { INK, haloOffset, hasFieldLook, invertedColor, spriteFor, type PointerState } from './pointer-sprite';
 
 /** css px per sprite cell: the 9x11 arrow is 18x22px */
 const CELL = 2;
@@ -19,6 +19,8 @@ export interface PixelPointer {
   /** locked 1:1 to the mouse: no easing, so it never lags behind the real pointer */
   move(x: number, y: number): void;
   setState(state: PointerState): void;
+  /** the halo's centre for the sprite on screen, in feedback cells from the pointer */
+  haloOffset(): { x: number; y: number };
   setVisible(on: boolean): void;
   /** squash on press; releasing pops back with a small overshoot */
   press(down: boolean): void;
@@ -140,6 +142,7 @@ export function createPixelPointer(): PixelPointer {
       wanted = state;
       wake();
     },
+    haloOffset: () => haloOffset(current),
     setVisible(on) {
       canvas.style.opacity = on ? '1' : '0';
     },

@@ -8,9 +8,6 @@ const REACH_CELLS = 18;
 const MOTES = 10;
 /** the scatter on cancel, ms */
 const DEFLATE_MS = 150;
-/** where the arrow's visual centre sits from its tip, in feedback cells, at full charge: the halo's centre */
-const HALO_X = 3;
-const HALO_Y = 5;
 
 export interface ChargeResult {
   /** ms the button was held */
@@ -116,13 +113,14 @@ export function startCharge(pointer: PixelPointer, at: () => { x: number; y: num
           );
         }
         if (charge >= 1) {
-          // maxed: a dotted one-cell halo pulses in and out around the arrow
+          // maxed: a dotted one-cell halo pulses in and out around the pointer
+          const centre = pointer.haloOffset();
           const pulse = Math.sin((now - start) / 90) * 0.5 + 0.5;
           const radius = 6 + Math.round(pulse);
           for (let gy = -radius - 1; gy <= radius + 1; gy++) {
             for (let gx = -radius - 1; gx <= radius + 1; gx++) {
               if (Math.abs(Math.hypot(gx, gy) - radius) > 0.5 || (gx + gy) % 2 !== 0) continue;
-              plot(cx + HALO_X + gx, cy + HALO_Y + gy, HEAT_PALETTE[pulse > 0.5 ? 5 : 4]);
+              plot(cx + centre.x + gx, cy + centre.y + gy, HEAT_PALETTE[pulse > 0.5 ? 5 : 4]);
             }
           }
         }
