@@ -4,6 +4,7 @@ org: 'Universitas Singaperbangsa Karawang'
 start: '2023-09'
 end: '2025-01'
 kind: 'education'
-note: 'left to work full time · GPA 3.9'
+gpa: '3.9'
+note: 'Left to work full time'
 achievements: []
 ---

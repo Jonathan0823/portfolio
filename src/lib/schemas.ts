@@ -46,6 +46,7 @@ export const roleSchema = z.object({
   end: z.union([month, z.literal(PRESENT)]),
   kind: z.enum(['work', 'education']),
   note: copy.optional(),
+  gpa: copy.optional(),
   achievements: z.array(achievementSchema).default([]),
 });
 
