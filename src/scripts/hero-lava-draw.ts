@@ -76,7 +76,7 @@ export function drawActor(ctx: CanvasRenderingContext2D, a: Actor, look: Look, s
     ctx.clip();
   }
   pose.P = (a.x + look.jx) / s.unit;
-  pose.F = ((s.stageH - (a.y - look.lift)) * 2) / s.cell;
+  pose.F = (s.stageH - (a.y - look.lift)) / s.unit;
   pose.sx = a.sx;
   pose.sy = a.sy;
   pose.tilt = look.tilt;
