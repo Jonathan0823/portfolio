@@ -66,7 +66,7 @@ export function mountHeroMascots(hero: HeroField | null, settled: Promise<void>)
 function play(hero: HeroField | null): () => void {
   const section = document.getElementById('top');
   const h1 = section?.querySelector<HTMLElement>('h1');
-  if (!hero || !section || !h1 || prefersReducedMotion()) return () => {};
+  if (!hero || !section || !h1 || prefersReducedMotion() || section.dataset.mascots === 'off') return () => {};
   const field = hero.field();
   const cs = field.cellSize;
   const unit = spriteUnit(cs);
