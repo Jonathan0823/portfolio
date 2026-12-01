@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createHitStop, createSchedule, createShake, rippleStep, shakeOffset } from './hero-impact';
+import {
+  createHitStop,
+  createSchedule,
+  createShake,
+  balancedLeans,
+  knockFor,
+  rippleStep,
+  shakeOffset,
+} from './hero-impact';
 
 describe('hit-stop', () => {
   it('lets time pass until it is told to freeze', () => {
@@ -36,14 +44,29 @@ describe('ripple', () => {
     expect(rippleStep(3).knockAt).toBeCloseTo(0.12, 6);
   });
 
-  it('dips the nearest letters first, then knocks them harder', () => {
+  it('dips the nearest letters first, then knocks them', () => {
     const near = rippleStep(1);
     expect(near.dipAt).toBeCloseTo(0.04, 6);
     expect(near.knockAt).toBeCloseTo(0.09, 6);
-    expect(near.boost).toBeGreaterThan(1);
     expect(rippleStep(0).dipAt).toBe(0);
     expect(rippleStep(2).dipAt).toBeNull();
-    expect(rippleStep(2).boost).toBe(1);
+  });
+});
+
+describe('knock', () => {
+  it('leans as many letters left as right, never three alike in a row', () => {
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let n = 2; n < 12; n++) {
+      const leans = balancedLeans(n, rand);
+      expect(Math.abs(leans.reduce((s, x) => s + x, 0))).toBeLessThanOrEqual(1);
+      expect(leans.some((s, i) => i > 1 && s === leans[i - 1] && s === leans[i - 2])).toBe(false);
+    }
+  });
+  it('turns a letter the way it leans, from barely to hard over', () => {
+    expect(knockFor(-1, () => 0.5).tr).toBeLessThan(0);
+    expect(knockFor(1, () => 0).tr).toBeCloseTo(0.05, 6);
+    expect(knockFor(1, () => 0.999).tr).toBeGreaterThan(0.3);
   });
 });
 

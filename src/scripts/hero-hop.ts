@@ -1,4 +1,4 @@
-// The hop of a mascot from one letter to another, and the idle step off its place and back.
+// The hop of a mascot from one letter to another.
 import type { Actor, Then } from './hero-actor';
 import type { Letter } from './hero-headline';
 import { LANDING_SQUASH, squash } from './letter-spring';
@@ -15,21 +15,6 @@ export function startHop(a: Actor, to: Letter, dur: number, h: number, then: The
   a.at = to;
 }
 
-/** the idle step off its place and back, among the given letters but never onto a taken one; unit is pixels per half cell */
-export function makeWander(line: Letter[], unit: number, taken: Letter[] = []): (a: Actor, back: boolean) => boolean {
-  return (a, back) => {
-    const w = a.sprite.width * unit;
-    if (back) {
-      startHop(a, a.home, 0.3, 22, 'idle', w);
-      return true;
-    }
-    const near = [a.home, ...line].filter((l) => l !== a.at && Math.abs(l.x - a.home.x) < 130 && !taken.includes(l));
-    if (a.name !== 'clawd' || !near.length) return false;
-    startHop(a, near[0], 0.3, 22, 'idle', w);
-    return true;
-  };
-}
-
 /** crouch, stretch in the air, land; on landing it starts shoving the letter, or goes idle where it came down */
 export function stepHop(a: Actor, rand: () => number): Look {
   const p = Math.min(1, a.t / a.hop.dur);
@@ -37,7 +22,9 @@ export function stepHop(a: Actor, rand: () => number): Look {
   a.x = a.hop.x0 + (a.hop.x1 - a.hop.x0) * e;
   a.y = a.hop.y0 + (a.hop.y1 - a.hop.y0) * e;
   a.leg = Math.floor(a.t / 0.06) % 2 ? 1 : 0;
-  const [tsx, tsy] = p < 0.12 ? [1.08, 0.88] : p < 0.85 ? [0.94, 1.1] : [1, 1];
+  // a low scuttle (h <= 8) is not a leap, so it hardly stretches
+  const low = a.hop.h <= 8;
+  const [tsx, tsy] = low ? [1.04, 0.97] : p < 0.12 ? [1.08, 0.88] : p < 0.85 ? [0.94, 1.1] : [1, 1];
   const look = newLook({
     lift: Math.sin(p * Math.PI) * a.hop.h,
     tilt: (a.hop.x1 - a.hop.x0 > 0 ? 1 : -1) * Math.sin(p * Math.PI) * 5,

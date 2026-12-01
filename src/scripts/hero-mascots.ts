@@ -30,9 +30,10 @@ import {
 } from './hero-fall';
 import { stepDwell, stepPanic, stepProud, stepPush, type FixCtx } from './hero-fix';
 import { createHitStop, createSchedule, createShake } from './hero-impact';
+import { createPairIdle } from './hero-idle-pair';
 import { reactToLanding } from './hero-landing';
 import { drawActor } from './hero-lava-draw';
-import { makeWander, stepHop } from './hero-hop';
+import { stepHop } from './hero-hop';
 import { mountHeroPointer } from './hero-pointer';
 import { pokeHandlers } from './hero-poke';
 import { makeActor, stepIdle, type Actor, type IdleCtx } from './hero-actor';
@@ -95,7 +96,7 @@ function play(hero: HeroField | null): () => void {
   /** Pi waits until Clawd has straightened everything and is heading home */
   const startWhen = (a: Actor) =>
     a === clawd || (clawd.queue.length > 0 && clawd.next >= clawd.queue.length && clawd.then === 'home');
-  const wander = makeWander(spots, unit, [homes.clawd, homes.pi]);
+  const pair = createPairIdle(clawd, pi, spots, unit);
   const lastLine = lines[lines.length - 1];
   const lastLineTop = (x: number) =>
     lastLine.reduce((b, l) => (Math.abs(l.x + l.w / 2 - x) < Math.abs(b.x + b.w / 2 - x) ? l : b)).top;
@@ -190,7 +191,7 @@ function play(hero: HeroField | null): () => void {
     ptr: pointer.ptr,
     charge: 0,
     canWander: true,
-    wander,
+    wander: pair.wander,
     rand: Math.random,
   };
   const isResting = (a: Actor) => a.mode === 'idle' || a.mode === 'wait';
@@ -245,8 +246,11 @@ function play(hero: HeroField | null): () => void {
         idle.dt = dt;
         idle.now = now;
         idle.charge = charge;
-        idle.canWander = pi.mode === 'idle';
-        return stepIdle(a, idle);
+        // either may wander while the other stands still, and nobody does while Pi sits on Clawd
+        idle.canWander = !pair.sitting() && (a === pi ? clawd.mode === 'idle' : pi.mode === 'idle');
+        const look = stepIdle(a, idle);
+        pair.layer(a, look, now, dt);
+        return look;
       default:
         return newLook();
     }
