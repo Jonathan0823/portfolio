@@ -52,72 +52,106 @@ import ContactLinks from './ContactLinks.astro';
       <a
         href="/story/"
         data-cursor="next"
-        class="story-link font-semibold whitespace-nowrap text-accent-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+        class="story-link inline-block font-semibold whitespace-nowrap text-pixel-indigo no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pixel-indigo"
       >
-        Read the full story{' '}
-        <span aria-hidden="true" class="story-arrow">
-          →
+        <span class="story-text">Read the full story</span>
+        <span aria-hidden="true" class="story-box">
+          <svg viewBox="0 0 7 7" width="14" height="14" fill="currentColor" shape-rendering="crispEdges">
+            <path d="M0 3h7v1H0zM4 1h1v1H4zM5 2h1v1H5zM5 4h1v1H5zM4 5h1v1H4z"></path>
+          </svg>
         </span>
       </a>
     </span>
   </p>
 </section>
 <style>
-  .story-link {
-    position: relative;
+  /* the words, then a pixel arrow in a square, inside the sentence */
+  .story-text {
+    display: inline-block;
+    transition: translate 200ms steps(4, end);
   }
-  .story-link::before,
-  .story-link::after {
+  .story-box {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-left: 0.5rem;
+    vertical-align: -0.08rem;
+    background: var(--color-pixel-indigo);
+    color: var(--color-paper);
+  }
+  /* night rises through the square in pixel steps */
+  .story-box::before {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -0.25em;
-    height: 4px;
-    pointer-events: none;
-    -webkit-mask-image: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 9px);
-    mask-image: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 9px);
+    inset: 0;
+    z-index: -1;
+    background: var(--color-pixel-night);
+    clip-path: inset(100% 0 0 0);
+    transition: clip-path 280ms steps(7, end);
   }
-  .story-link::before {
-    background: var(--color-square);
+  .story-link:focus-visible .story-box::before {
+    clip-path: inset(0);
   }
-  .story-link::after {
-    background: linear-gradient(
-      to right,
-      var(--color-pixel-night),
-      var(--color-pixel-indigo),
-      var(--color-pixel-violet),
-      var(--color-pixel-orange),
-      var(--color-pixel-sun)
-    );
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path 260ms steps(10, end);
-  }
-  .story-arrow {
-    display: inline-block;
-    margin-left: 0.35em;
-    transition: transform 200ms;
-  }
-  .story-link:focus-visible::after {
-    clip-path: inset(0 0 0 0);
-    transition: clip-path 420ms steps(14, end);
-  }
-  .story-link:focus-visible .story-arrow {
-    transform: translateX(6px);
+  .story-link:focus-visible .story-text {
+    translate: 4px 0;
   }
   @media (hover: hover) {
-    .story-link:hover::after {
-      clip-path: inset(0 0 0 0);
-      transition: clip-path 420ms steps(14, end);
+    .story-link:hover .story-box::before {
+      clip-path: inset(0);
     }
-    .story-link:hover .story-arrow {
-      transform: translateX(6px);
+    .story-link:hover .story-text {
+      translate: 4px 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* at rest: a double nudge now and then */
+    .story-box svg {
+      animation: story-nudge 2.4s step-end infinite;
+    }
+    /* on hover and focus: the arrow leaves on the right and comes back from the left */
+    .story-link:focus-visible svg {
+      animation: story-run 600ms steps(8, end) infinite;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .story-link:hover svg {
+      animation: story-run 600ms steps(8, end) infinite;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .story-link::after,
-    .story-arrow {
-      transition: none !important;
+    .story-text,
+    .story-box::before {
+      transition: none;
+    }
+  }
+  @keyframes story-nudge {
+    0%,
+    78%,
+    88% {
+      translate: 2px 0;
+    }
+    73%,
+    83%,
+    93% {
+      translate: 0 0;
+    }
+  }
+  @keyframes story-run {
+    0% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 24px 0;
+    }
+    50.01% {
+      translate: -24px 0;
+    }
+    100% {
+      translate: 0 0;
     }
   }
 </style>
