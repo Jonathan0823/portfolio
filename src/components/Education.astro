@@ -1,42 +1,40 @@
 ---
 import Section from './Section.astro';
 import { getRoles } from '@/lib/content';
-import { HEAT_PALETTE } from '@/lib/palette';
 import { formatDuration, formatRange, monthOf, roleSquares } from '@/lib/role-timeline';
 
 const currentMonth = monthOf(new Date());
 const education = await getRoles('education');
-const [navy, indigo, , , , amber] = HEAT_PALETTE;
 ---
 
 <Section id="education" title="Education.">
-  {education.map((e) => (
-    <div class="grid grid-cols-12 gap-x-6 border-t border-ink pt-8 pb-4 md:py-10">
-      <p class="col-span-12 flex flex-wrap gap-x-4 gap-y-2 text-[15px] leading-relaxed text-muted md:col-span-3 md:self-start">
-        <span>{formatRange(e.data.start, e.data.end)}</span>
-        <span>{formatDuration(roleSquares(e, currentMonth).length)}</span>
-      </p>
-      <div class="col-span-12 flex flex-col md:col-span-9">
-        <h3 class="mt-2.5 text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] md:text-[32px] md:mt-0">
-          {e.data.org}
-        </h3>
-        <p class="mt-1 text-[17px] text-ink md:text-lg md:pb-3">
-          {[e.data.title, e.data.gpa && `GPA ${e.data.gpa}`].filter(Boolean).join(', ')}
-        </p>
-        {e.data.note && (
-          <div class="mt-4 border-t border-line-soft py-3.5 md:mt-0 md:-mx-3 md:px-3">
-            <p class="flex max-w-[68ch] items-center gap-2 text-[17px] leading-[1.55] md:text-lg text-body text-pretty">
-              <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 12 11" shape-rendering="crispEdges">
-                <path fill={navy} d="M3 0h6v3H7V2H5v1H3z" />
-                <path fill={indigo} d="M1 3h10v1h1v6h-1v1H1v-1H0V4h1z" />
-                <rect fill={amber} x="5" y="5" width="2" height="3" />
-              </svg>
-              <span>{e.data.note}</span>
-            </p>
+  {education.map((e) => {
+    const squares = roleSquares(e, currentMonth);
+    const place = [e.data.org, e.data.gpa && `GPA ${e.data.gpa}`].filter(Boolean).join(', ');
+    return (
+      <div class="grid grid-cols-12 gap-x-6 border-t border-ink pt-8 pb-4 md:py-10">
+        <div class="col-span-12 flex flex-col md:col-span-3 md:gap-2.5 md:self-start">
+          <p class="flex flex-wrap gap-x-4 gap-y-2 text-[15px] leading-relaxed text-muted">
+            <span>{formatRange(e.data.start, e.data.end)}</span>
+            <span>{formatDuration(squares.length)}</span>
+          </p>
+          <div class="hidden max-w-[204px] flex-wrap gap-[3px] md:flex" role="img" aria-label={`${squares.length} months`}>
+            {squares.map(() => <span class="sq size-3.5 bg-square" />)}
           </div>
-        )}
+        </div>
+        <div class="col-span-12 flex flex-col md:col-span-9">
+          <h3 class="mt-2.5 text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] md:text-[32px] md:mt-0">
+            {e.data.title}
+          </h3>
+          <p class="mt-1 text-[15px] leading-relaxed text-muted md:pb-3">{place}</p>
+          {e.data.note && (
+            <div class="mt-4 border-t border-line-soft py-3.5 md:mt-0 md:-mx-3 md:px-3">
+              <p class="max-w-[68ch] text-[17px] leading-[1.55] md:text-lg text-body text-pretty">{e.data.note}</p>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
-  ))}
+    );
+  })}
   <div class="border-t border-ink"></div>
 </Section>
