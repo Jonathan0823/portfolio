@@ -34,13 +34,25 @@ const links = [
   data-hero-links={glyph ? '' : undefined}
   class:list={['relative flex flex-wrap items-center gap-x-6 gap-y-4', extra]}
 >
-  <a href={MAILTO_URL} data-glyph-for={glyph ? 'mail' : undefined} data-pixel-btn="dark" class={pill} style={icons.mail.style}>
+  <a
+    href={MAILTO_URL}
+    data-glyph-for={glyph ? 'mail' : undefined}
+    data-pixel-btn="dark"
+    class={pill}
+    style={icons.mail.style}
+  >
     <ButtonIcon icon={icons.mail} />
     {CONTACT_EMAIL}
   </a>
   <span class="flex flex-wrap items-center gap-x-6 gap-y-3">
     {links.map((l) => (
-      <a href={l.href} data-glyph-for={glyph && l.key !== 'resume' ? l.key : undefined} data-pixel-btn class={quiet} style={l.icon.style}>
+      <a
+        href={l.href}
+        data-glyph-for={glyph && l.key !== 'resume' ? l.key : undefined}
+        data-pixel-btn
+        class={quiet}
+        style={l.icon.style}
+      >
         <ButtonIcon icon={l.icon} />
         {l.label}
       </a>
