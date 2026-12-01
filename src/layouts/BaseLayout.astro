@@ -63,6 +63,9 @@ const { title, description, image, imageAlt, jsonLd, noindex } = Astro.props;
       Skip to content
     </a>
     <slot />
+    <footer class="flex h-16 items-center justify-end px-5 text-sm text-ink/60 md:px-24">
+      © {new Date().getFullYear()} Eguin Jonathan
+    </footer>
     <script>
       import '@/scripts/page-cover-init';
       import '@/scripts/pixel-button';
