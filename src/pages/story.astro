@@ -40,18 +40,25 @@ const navLinks = [
 
 <BaseLayout title={seo.title} description={seo.description} image={seo.ogPath} imageAlt={seo.imageAlt} {jsonLd}>
   <Nav links={navLinks} brandHref="/" />
-  <div id="top" data-pixel-field="strip" aria-hidden="true" class="h-[200px] w-full md:h-[240px]"></div>
-
   <main id="main" tabindex="-1" class="focus:outline-none">
-    <section class="px-5 pt-10 md:px-24 md:pt-14">
-      <h1 data-intro-rise class="text-[56px] leading-[0.9] font-semibold tracking-[-0.04em] md:text-[96px]">
-        How I got here<span class="text-accent">.</span>
-      </h1>
-      <p class="mt-8 max-w-[34ch] text-xl leading-[1.45] text-pretty md:text-[26px] md:tracking-[-0.01em]">
-        I’m a software engineer in Karawang, Indonesia. Three years ago I was a student who liked taking things apart.
-        Now I write the software between production machines and the people who watch them.
-      </p>
-      <ContactLinks class="mt-8" />
+    <!-- the same pixel hero as the home page (the pour and the glyph spill), without the mascots -->
+    <section id="top" data-mascots="off" class="relative flex flex-col">
+      <div data-pixel-field="hero" aria-hidden="true" class="h-[200px] w-full md:h-[336px]"></div>
+      <canvas data-glyph aria-hidden="true" class="pointer-events-none absolute top-0 left-0 z-[5] hidden"></canvas>
+      <div class="flex flex-col gap-6 px-5 pt-4 pb-4 md:gap-6 md:px-24 md:pt-0 md:pb-4">
+        <h1
+          data-glyph-text
+          data-intro-rise
+          class="text-[clamp(56px,15vw,88px)] leading-[0.9] font-semibold tracking-[-0.04em] md:text-[120px]"
+        >
+          How I got here<span class="text-accent">.</span>
+        </h1>
+        <p data-glyph-text class="max-w-[52ch] text-xl leading-[1.45] text-body text-pretty md:text-[22px]">
+          I’m a software engineer in Karawang, Indonesia. Three years ago I was a student who liked taking things apart.
+          Now I write the software between production machines and the people who watch them.
+        </p>
+        <ContactLinks glyph />
+      </div>
     </section>
 
     {sections.map((g) => (
