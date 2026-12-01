@@ -68,10 +68,15 @@ export interface Field {
   surface: Float32Array;
 }
 
+/** where a browser can be zoomed: the same screens as the fields' CSS heights (md and a fine pointer) */
+export const ZOOMABLE_QUERY = '(min-width: 768px) and (pointer: fine)';
+/** the hero's and footer's columns there. A cell is then a fixed share of the window, so zoom changes neither its size on screen nor the count */
+export const FIELD_COLUMNS = 192;
+
 /** A field for a host of `width` × `height` px, with `bleed` px of extra rows past the host. */
-export function createField(width: number, height: number, bleed = 0): Field {
-  const cellSize = width < 700 ? 8 : 10;
-  const columns = Math.ceil(width / cellSize),
+export function createField(width: number, height: number, bleed = 0, cellSize = width < 700 ? 8 : 10): Field {
+  // a fractional cell can divide the width into a hair over a whole number of columns
+  const columns = Math.ceil(width / cellSize - 1e-6),
     hostRows = Math.ceil(height / cellSize),
     rows = Math.ceil((height + bleed) / cellSize);
   return {
