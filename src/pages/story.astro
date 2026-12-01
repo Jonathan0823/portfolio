@@ -1,11 +1,11 @@
 ---
 import { render } from 'astro:content';
+import ContactLinks from '@/components/ContactLinks.astro';
 import Nav from '@/components/Nav.astro';
 import PageEnd from '@/components/PageEnd.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getStoryYears } from '@/lib/content';
 import { NOW_LABEL, NOW_YEAR } from '@/lib/content-logic';
-import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL, MAILTO_URL } from '@/lib/profile';
 import { formatMonth } from '@/lib/role-timeline';
 import { pageSeo, storyJsonLd } from '@/lib/seo';
 
@@ -20,6 +20,14 @@ const groupsWithBodies = await Promise.all(
   })),
 );
 
+const noPeriod = (s: string) => s.replace(/\.$/, '');
+
+// a roadmap: one stop per month something happened in
+const sections = groupsWithBodies.map((g) => {
+  const months = [...new Set(g.milestones.map((m) => m.data.date))].sort();
+  return { ...g, rows: months.map((month) => ({ month, items: g.milestones.filter((m) => m.data.date === month) })) };
+});
+
 const navLinks = [
   ...groups.map((g) => ({
     href: `#y${g.year}`,
@@ -32,96 +40,74 @@ const navLinks = [
 
 <BaseLayout title={seo.title} description={seo.description} image={seo.ogPath} imageAlt={seo.imageAlt} {jsonLd}>
   <Nav links={navLinks} brandHref="/" />
-  <div id="top" data-pixel-field="strip" aria-hidden="true" class="h-[200px] w-full md:h-[240px]"></div>
-
   <main id="main" tabindex="-1" class="focus:outline-none">
-    <section class="px-5 pt-10 md:px-24 md:pt-14">
-      <h1
-        data-intro-rise
-        class="text-[56px] leading-[0.9] font-semibold tracking-[-0.06em] md:text-[168px] md:whitespace-nowrap"
-      >
-        How I got here<span class="text-accent">.</span>
-      </h1>
-      <p class="mt-8 max-w-[34ch] text-xl leading-[1.45] tracking-[-0.01em] text-pretty md:text-[26px]">
-        I’m a software engineer in Karawang, Indonesia. Three years ago I was a student who liked taking things apart.
-        Now I write the software between production machines and the people who watch them.
-      </p>
-      <p class="text-muted mt-6 text-[15px] leading-relaxed">
-        <a href={MAILTO_URL} class="text-ink hover:text-muted">
-          {CONTACT_EMAIL}
-        </a>{' '}
-        ·
-        <a href={GITHUB_URL} class="text-ink hover:text-muted">
-          GitHub
-        </a>{' '}
-        ·
-        <a href={LINKEDIN_URL} class="text-ink hover:text-muted">
-          LinkedIn
-        </a>
-      </p>
+    <!-- the same pixel hero as the home page (the pour and the glyph spill), without the mascots -->
+    <section id="top" data-mascots="off" class="relative flex flex-col">
+      <div data-pixel-field="hero" aria-hidden="true" class="h-[200px] w-full md:h-[336px]"></div>
+      <canvas data-glyph aria-hidden="true" class="pointer-events-none absolute top-0 left-0 z-[5] hidden"></canvas>
+      <div class="flex flex-col gap-6 px-5 pt-4 pb-4 md:gap-6 md:px-24 md:pt-0 md:pb-4">
+        <h1
+          data-glyph-text
+          data-intro-rise
+          class="text-[clamp(56px,15vw,88px)] leading-[0.9] font-semibold tracking-[-0.04em] md:text-[120px]"
+        >
+          How I got here<span class="text-accent">.</span>
+        </h1>
+        <p data-glyph-text class="max-w-[52ch] text-xl leading-[1.45] text-body text-pretty md:text-[22px]">
+          I’m a software engineer in Karawang, Indonesia. Three years ago I was a student who liked taking things apart.
+          Now I write the software between production machines and the people who watch them.
+        </p>
+        <ContactLinks glyph />
+      </div>
     </section>
 
-    <div class="px-5 pt-16 md:px-24 md:pt-28">
-      <p class="flex items-center gap-4 font-mono text-[13px] leading-relaxed text-muted">
-        <span class="flex items-center gap-1.5">
-          <span aria-hidden="true" class="size-2.5 bg-square md:size-3.5"></span>month
-        </span>
-        <span class="flex items-center gap-1.5">
-          <span aria-hidden="true" class="size-2.5 bg-accent md:size-3.5"></span>milestone
-        </span>
-      </p>
-    </div>
-
-    {groupsWithBodies.map((g) => (
-      <section id={`y${g.year}`} class="px-5 pt-20 md:px-24 md:pt-36">
-        <div class="grid gap-4 pb-6 md:grid-cols-12 md:items-end md:gap-x-6">
-          <div class="flex flex-col gap-3.5 md:col-span-3">
-            <h2 class="text-7xl leading-[0.85] font-semibold tracking-[-0.06em] md:text-[88px]">
+    {sections.map((g) => (
+      <section
+        id={`y${g.year}`}
+        class="grid scroll-mt-16 gap-6 px-5 pt-16 md:grid-cols-[160px_minmax(0,760px)] md:gap-x-8 md:px-24"
+      >
+        <div class="md:relative">
+          <div class="md:sticky md:top-24">
+            <h2 class="text-5xl leading-[0.9] font-semibold tracking-[-0.04em] md:text-6xl">
               {g.year === NOW_YEAR ? NOW_LABEL : g.year}
             </h2>
-            {g.months.length > 0 && (
-              <ol class="flex gap-[3px]" aria-hidden="true">
-                {g.months.map((m) => (
-                  <li
-                    title={formatMonth(m.month)}
-                    data-sq
-                    class:list={['sq h-3.5 w-3.5', m.count > 0 ? 'bg-accent' : 'bg-square']}
-                  />
-                ))}
-              </ol>
-            )}
-          </div>
-          <div class="flex flex-col gap-2 md:col-span-9">
-            <p class="text-3xl leading-[1.1] font-semibold tracking-[-0.03em] text-balance md:text-4xl">{g.subtitle}</p>
-            {g.meta && <p class="text-muted text-[15px] leading-relaxed">{g.meta}</p>}
+            <p class="text-muted mt-3 max-w-[28ch] text-[15px] leading-relaxed text-pretty">{noPeriod(g.subtitle)}</p>
           </div>
         </div>
-
-        <ol>
-          {g.milestones.map((m) => (
-            <li class="border-line-soft grid gap-3 border-t py-6 md:grid-cols-12 md:items-baseline md:gap-x-6">
-              <p class="text-muted font-mono text-[13px] leading-relaxed md:col-span-2">
-                {formatMonth(m.data.date)}
-                <br />
-                {m.data.label}
-              </p>
-              <h3 class="text-2xl leading-[1.15] font-semibold tracking-[-0.02em] text-balance md:col-span-5 md:text-[26px]">
-                {m.data.title}
-              </h3>
-              <div class="flex flex-col gap-2 md:col-span-5">
-                <div class="milestone-body text-body max-w-[68ch] text-lg leading-[1.6] text-pretty">
-                  <m.Content />
-                </div>
-                {m.data.tags.length > 0 && (
-                  <p class="text-muted font-mono text-[13px] leading-relaxed">{m.data.tags.join(' · ')}</p>
-                )}
-                {m.data.link && (
-                  <p class="text-[15px] leading-relaxed">
-                    <a href={m.data.link.href} class="text-ink hover:text-muted">
-                      {m.data.link.text}
-                    </a>
-                  </p>
-                )}
+        <ol class="before:bg-ink/15 relative before:absolute before:inset-y-0 before:left-1.5 before:w-px">
+          {g.rows.map((r) => (
+            <li class="relative grid grid-cols-[12px_minmax(0,1fr)] gap-x-4">
+              <span
+                aria-hidden="true"
+                class:list={[
+                  'bg-accent relative z-10 mt-1.5 size-3',
+                  g.year === NOW_YEAR && 'outline-ink outline-2 outline-offset-2',
+                ]}
+              ></span>
+              <div class="flex flex-col gap-12 pb-10">
+                {r.items.map((m) => (
+                  <article class="flex flex-col gap-2">
+                    <p class="text-muted font-mono text-[13px] leading-relaxed">
+                      {formatMonth(m.data.date)} · {m.data.label}
+                    </p>
+                    <h3 class="text-2xl leading-[1.15] font-semibold tracking-[-0.02em] text-balance">
+                      {noPeriod(m.data.title)}
+                    </h3>
+                    <div class="milestone-body text-body max-w-[68ch] text-lg leading-[1.6] text-pretty">
+                      <m.Content />
+                    </div>
+                    {m.data.tags.length > 0 && (
+                      <p class="text-muted font-mono text-[13px] leading-relaxed">{m.data.tags.join(' · ')}</p>
+                    )}
+                    {m.data.link && (
+                      <p class="text-[15px] leading-relaxed">
+                        <a href={m.data.link.href} class="text-ink hover:text-muted">
+                          {m.data.link.text}
+                        </a>
+                      </p>
+                    )}
+                  </article>
+                ))}
               </div>
             </li>
           ))}
@@ -132,26 +118,6 @@ const navLinks = [
     <PageEnd headline="That’s the story so far" />
   </main>
 </BaseLayout>
-
-<script>
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-    const lists = document.querySelectorAll<HTMLElement>('main ol[aria-hidden]');
-    lists.forEach((l) => l.querySelectorAll('[data-sq]').forEach((s) => s.classList.add('sq-hidden')));
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          io.unobserve(e.target);
-          e.target
-            .querySelectorAll<HTMLElement>('[data-sq]')
-            .forEach((s, i) => setTimeout(() => s.classList.remove('sq-hidden'), i * 45));
-        }
-      },
-      { threshold: 0.5 },
-    );
-    lists.forEach((l) => io.observe(l));
-  }
-</script>
 
 <style is:global>
   .milestone-body > * + * {

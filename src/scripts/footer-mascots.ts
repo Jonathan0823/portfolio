@@ -37,6 +37,7 @@ import {
   standingSpots,
   topsOf,
 } from './mascot-spots';
+import { spriteUnit } from './mascot-scale';
 import { CLAWD, PI, type MascotSprite } from './mascot-sprites';
 import { CALM, type WaveUnder } from './surface-wave';
 import { BLAST_MIN_MS, chargeOf } from './hero-blast';
@@ -360,7 +361,8 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
     }
-    view = { cell: foot.field().cellSize, base: s.base, wade: s.wade, height: h };
+    const cell = foot.field().cellSize;
+    view = { cell, base: s.base, wade: s.wade, height: h, pixel: spriteUnit(cell) };
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     for (const m of all) {

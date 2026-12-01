@@ -79,13 +79,21 @@ export function isMoving(s: Spring): boolean {
   );
 }
 
-/** knocks it crooked: it comes to rest turned and lifted, scaled by amp (0 to 1); rand gives numbers in [0, 1) */
-export function knock(s: Spring, amp: number, sign: 1 | -1, rand: () => number): void {
+/** how a knock leaves a letter: the crooked rest it is sent to (turn and lift) and the shove that sends it there */
+export interface Knock {
+  tr: number;
+  tdy: number;
+  vr: number;
+  vdy: number;
+}
+
+/** knocks it crooked: it springs toward the rest k gives it */
+export function knock(s: Spring, k: Knock): void {
   s.fixing = false;
-  s.tr = sign * (0.05 + 0.2 * amp) * (0.7 + 0.3 * rand());
-  s.tdy = (rand() * 2 - 1) * 10 * amp;
-  s.vr += sign * 4 * amp;
-  s.vdy += (rand() * 2 - 1) * 220 * amp;
+  s.tr = k.tr;
+  s.tdy = k.tdy;
+  s.vr += k.vr;
+  s.vdy += k.vdy;
 }
 
 /** a quick dip, the letter pushed down just before the knock reaches it */

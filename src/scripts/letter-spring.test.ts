@@ -15,6 +15,9 @@ import {
   stepSpring,
 } from './letter-spring';
 
+/** a hard knock to the right, as the landing gives the letter it lands on */
+const K = { tr: 0.25, tdy: -4, vr: 4, vdy: -200 };
+
 const run = (s: ReturnType<typeof newSpring>, seconds: number) => {
   for (let t = 0; t < seconds; t += 1 / 60) stepSpring(s, 1 / 60);
 };
@@ -24,21 +27,16 @@ describe('letter spring', () => {
     expect(isMoving(newSpring())).toBe(false);
   });
 
-  it('is knocked to a crooked rest, in the direction given and scaled by amp', () => {
-    const near = newSpring();
-    const far = newSpring();
-    knock(near, 1, 1, () => 0.5);
-    knock(far, 0.35, 1, () => 0.5);
-    expect(near.tr).toBeGreaterThan(far.tr);
-    expect(far.tr).toBeGreaterThan(0);
-    const left = newSpring();
-    knock(left, 1, -1, () => 0.5);
-    expect(left.tr).toBeLessThan(0);
+  it('is knocked toward the crooked rest it is given', () => {
+    const s = newSpring();
+    knock(s, { ...K, tr: -0.2 });
+    expect(s.tr).toBe(-0.2);
+    expect(s.vr).toBe(4);
   });
 
   it('settles at its crooked rest and stays there', () => {
     const s = newSpring();
-    knock(s, 1, 1, () => 0.5);
+    knock(s, K);
     run(s, 3);
     expect(s.rot).toBeCloseTo(s.tr, 2);
     expect(s.dy).toBeCloseTo(s.tdy, 1);
@@ -46,7 +44,7 @@ describe('letter spring', () => {
 
   it('is straightened back to exactly upright without swinging past it for long', () => {
     const s = newSpring();
-    knock(s, 1, 1, () => 0.5);
+    knock(s, K);
     run(s, 2);
     straighten(s);
     run(s, 2);
@@ -57,7 +55,7 @@ describe('letter spring', () => {
 
   it('counts as moving while knocked or wobbling, and not once straight and still', () => {
     const s = newSpring();
-    knock(s, 1, 1, () => 0.5);
+    knock(s, K);
     expect(isMoving(s)).toBe(true);
     straighten(s);
     run(s, 3);

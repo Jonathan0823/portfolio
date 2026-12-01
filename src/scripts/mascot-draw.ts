@@ -13,6 +13,8 @@ export interface View {
   wade: number;
   /** px height of the canvas */
   height: number;
+  /** px per sprite pixel when the sprites are drawn smaller than the grid's half cell; they stay centred over their spot */
+  pixel?: number;
 }
 
 /** px of bleed around each colour's shape, hiding antialiasing seams between neighbouring colours */
@@ -31,7 +33,8 @@ export function drawMascot(
   v: View,
   blink: boolean,
 ): void {
-  const unit = v.cell / 2;
+  const grid = v.cell / 2;
+  const unit = v.pixel ?? grid;
   const bottom = v.height - feetPx(v, pose);
   const surface = v.height - lavaPx(v);
   if (surface <= 0) return;
@@ -40,7 +43,7 @@ export function drawMascot(
   ctx.beginPath();
   ctx.rect(0, 0, ctx.canvas.width, surface);
   ctx.clip();
-  ctx.translate(pose.P * unit + (sprite.width * unit) / 2, bottom);
+  ctx.translate(pose.P * grid + (sprite.width * grid) / 2, bottom);
   if (pose.tilt) ctx.rotate((pose.tilt * Math.PI) / 180);
   ctx.scale(pose.sx, pose.sy);
   const at = (r: Rect) => [
@@ -82,9 +85,10 @@ export function drawParticle(ctx: CanvasRenderingContext2D, d: Drawn, v: View): 
 
 /** whether the point (px from the canvas's left, px from its top) is on a mascot with its feet at `pose`, give or take `slop` px */
 export function hits(sprite: MascotSprite, pose: Pose, v: View, x: number, y: number, slop: number): boolean {
-  const unit = v.cell / 2;
+  const grid = v.cell / 2;
+  const unit = v.pixel ?? grid;
   const bottom = v.height - feetPx(v, pose);
-  const left = pose.P * unit;
+  const left = pose.P * grid + (sprite.width * (grid - unit)) / 2;
   return (
     x >= left - slop &&
     x <= left + sprite.width * unit + slop &&

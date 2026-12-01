@@ -1,4 +1,4 @@
-// The hop of a mascot from one letter to another, and the idle step off its place and back.
+// The hop of a mascot from one letter to another.
 import type { Actor, Then } from './hero-actor';
 import type { Letter } from './hero-headline';
 import { LANDING_SQUASH, squash } from './letter-spring';
@@ -13,23 +13,6 @@ export function startHop(a: Actor, to: Letter, dur: number, h: number, then: The
   a.then = then;
   a.hop = { x0: a.x, y0: a.y, x1: to.x + to.w / 2 - w / 2, y1: to.top, dur, h };
   a.at = to;
-}
-
-/** the idle step off its place and back, along the given line; unit is pixels per half cell */
-export function makeWander(line: Letter[], unit: number): (a: Actor, back: boolean) => boolean {
-  return (a, back) => {
-    const w = a.sprite.width * unit;
-    if (back) {
-      startHop(a, a.home, 0.3, 22, 'idle', w);
-      return true;
-    }
-    const near = [a.home, ...line].filter(
-      (l) => l !== a.at && Math.abs(l.x - a.home.x) < 130 && l.ch !== 'n' && l.ch !== 'u',
-    );
-    if (a.name !== 'clawd' || !near.length) return false;
-    startHop(a, near[0], 0.3, 22, 'idle', w);
-    return true;
-  };
 }
 
 /** crouch, stretch in the air, land; on landing it starts shoving the letter, or goes idle where it came down */

@@ -10,6 +10,7 @@
 // weight of a landing in hero-impact and hero-landing; what it all looks like in the drawing modules.
 import type { HeroField } from './hero-field';
 import type { View } from './mascot-draw';
+import { spriteUnit } from './mascot-scale';
 import { CLAWD, PI } from './mascot-sprites';
 import { REDUCE_QUERY, prefersReducedMotion } from './motion';
 import { measureHeadline, type Letter } from './hero-headline';
@@ -30,13 +31,15 @@ import {
 } from './hero-fall';
 import { stepDwell, stepPanic, stepProud, stepPush, type FixCtx } from './hero-fix';
 import { createHitStop, createSchedule, createShake } from './hero-impact';
+import { createPairIdle } from './hero-idle-pair';
 import { reactToLanding } from './hero-landing';
 import { drawActor } from './hero-lava-draw';
-import { makeWander, stepHop } from './hero-hop';
+import { stepHop } from './hero-hop';
 import { mountHeroPointer } from './hero-pointer';
 import { pokeHandlers } from './hero-poke';
 import { makeActor, stepIdle, type Actor, type IdleCtx } from './hero-actor';
 import { newLook, type Look } from './hero-look';
+import { middleLetter, perches, pickHomes } from './hero-perch';
 
 /** the show starts this long after the hero has settled */
 const START_DELAY_MS = 500;
@@ -63,10 +66,10 @@ export function mountHeroMascots(hero: HeroField | null, settled: Promise<void>)
 function play(hero: HeroField | null): () => void {
   const section = document.getElementById('top');
   const h1 = section?.querySelector<HTMLElement>('h1');
-  if (!hero || !section || !h1 || prefersReducedMotion()) return () => {};
+  if (!hero || !section || !h1 || prefersReducedMotion() || section.dataset.mascots === 'off') return () => {};
   const field = hero.field();
   const cs = field.cellSize;
-  const unit = cs / 2;
+  const unit = spriteUnit(cs);
   const dpr = Math.min(2, devicePixelRatio || 1);
   const box = section.getBoundingClientRect();
   const W = Math.round(box.width);
@@ -74,14 +77,19 @@ function play(hero: HeroField | null): () => void {
   const { letters, lines } = measureHeadline(h1, box, dpr);
   if (lines.length < 2) return () => {};
 
-  const find = (line: number, ch: string) => lines[line].find((l) => l.ch === ch) ?? lines[line][0];
   const hostTop = hero.rect().top - box.top;
   const lavaAt = (x: number) =>
     hostTop + field.surface[Math.min(field.columns - 1, Math.max(0, Math.floor(x / cs)))] * cs;
   const make = (name: Actor['name'], line: number, landing: Letter, home: Letter) =>
     makeActor(name, name === 'pi' ? PI : CLAWD, lines[line], landing, home, lavaAt(landing.x + landing.w / 2), unit);
-  const clawd = make('clawd', 0, find(0, 'I'), find(1, 'u'));
-  const pi = make('pi', 1, find(1, 'u'), find(1, 'n'));
+  // Clawd lands mid-line so the knock spreads both ways; both settle where the second line has room above it
+  const drop = middleLetter(lines[0]);
+  const bodyW = Math.max(CLAWD.width, PI.width) * unit;
+  const bodyH = CLAWD.height * unit;
+  const spots = perches(lines[1], lines[0], bodyW, bodyH, drop.x + drop.w / 2);
+  const homes = pickHomes(spots, CLAWD.width * unit, PI.width * unit);
+  const clawd = make('clawd', 0, drop, homes.clawd);
+  const pi = make('pi', 1, homes.clawd, homes.pi);
   const actors = [clawd, pi];
   const sizeOf = (a: Actor) => ({ w: a.sprite.width * unit, h: a.sprite.height * unit });
   /** Pi falls onto Clawd's head: where its feet land */
@@ -89,7 +97,7 @@ function play(hero: HeroField | null): () => void {
   /** Pi waits until Clawd has straightened everything and is heading home */
   const startWhen = (a: Actor) =>
     a === clawd || (clawd.queue.length > 0 && clawd.next >= clawd.queue.length && clawd.then === 'home');
-  const wander = makeWander(lines[1], unit);
+  const pair = createPairIdle(clawd, pi, spots, unit);
   const lastLine = lines[lines.length - 1];
   const lastLineTop = (x: number) =>
     lastLine.reduce((b, l) => (Math.abs(l.x + l.w / 2 - x) < Math.abs(b.x + b.w / 2 - x) ? l : b)).top;
@@ -184,7 +192,7 @@ function play(hero: HeroField | null): () => void {
     ptr: pointer.ptr,
     charge: 0,
     canWander: true,
-    wander,
+    wander: pair.wander,
     rand: Math.random,
   };
   const isResting = (a: Actor) => a.mode === 'idle' || a.mode === 'wait';
@@ -239,14 +247,19 @@ function play(hero: HeroField | null): () => void {
         idle.dt = dt;
         idle.now = now;
         idle.charge = charge;
-        idle.canWander = pi.mode === 'idle';
-        return stepIdle(a, idle);
+        // either may wander while the other stands still
+        idle.canWander = a === pi ? clawd.mode === 'idle' : pi.mode === 'idle';
+        const look = stepIdle(a, idle);
+        pair.layer(a, look, now);
+        return look;
       default:
         return newLook();
     }
   };
 
-  const stageGeometry = { w: 0, h: 0, unit, cell: cs, stageW: W, stageH: H, view, dizzy: false };
+  // the sprites are drawn at their own pixel size (unit), not the lava's cell: the drawer reads a pixel as half a cell
+  const spriteView: View = { ...view, cell: unit * 2 };
+  const stageGeometry = { w: 0, h: 0, unit, cell: cs, stageW: W, stageH: H, view: spriteView, dizzy: false };
 
   /** one mascot: step it, then draw the lava, the mascot and its marks */
   const stage = (a: Actor, now: number, dt: number, charge: number) => {

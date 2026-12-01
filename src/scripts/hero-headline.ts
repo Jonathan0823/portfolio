@@ -14,6 +14,8 @@ export interface Glyph {
   line: number;
   /** y of the top of its ink */
   top: number;
+  /** y of the bottom of its ink (below the baseline for a descender) */
+  bottom: number;
 }
 export type Letter = Glyph & Spring;
 
@@ -45,6 +47,13 @@ export function groupLines(letters: Letter[]): Letter[][] {
     prev = l.baseline;
   }
   return Array.from({ length: line + 1 }, (_, i) => letters.filter((l) => l.line === i).sort((a, b) => a.x - b.x));
+}
+
+/** y of the last row of ink in an RGBA bitmap w pixels wide whose first row is at y0 (both in css px), or null */
+export function inkBottom(rgba: Uint8ClampedArray, w: number, y0: number, dpr: number): number | null {
+  for (let py = rgba.length / 4 / w - 1; py >= 0; py--)
+    for (let px = 0; px < w; px++) if (rgba[(py * w + px) * 4 + 3] > INK) return y0 + (py + 1) / dpr;
+  return null;
 }
 
 /** measures the headline's letters relative to `origin`; the screen-reader-only text is left out */
@@ -81,6 +90,7 @@ export function measureHeadline(h1: HTMLElement, origin: DOMRect, dpr: number): 
         color: st.color,
         line: 0,
         top: baseline,
+        bottom: baseline,
         ...newSpring(),
       });
     }
@@ -95,8 +105,11 @@ export function measureHeadline(h1: HTMLElement, origin: DOMRect, dpr: number): 
     const y0 = Math.max(0, Math.floor((l.baseline - l.fs) * dpr));
     const x0 = Math.max(0, Math.floor(l.x * dpr));
     const w = Math.max(1, Math.min(raster.width - x0, Math.ceil(l.w * dpr)));
-    const top = inkTop(ctx.getImageData(x0, y0, w, Math.ceil(l.fs * 1.4 * dpr)).data, w, y0 / dpr, dpr);
+    const ink = ctx.getImageData(x0, y0, w, Math.ceil(l.fs * 1.4 * dpr)).data;
+    const top = inkTop(ink, w, y0 / dpr, dpr);
     if (top !== null) l.top = top;
+    const bottom = inkBottom(ink, w, y0 / dpr, dpr);
+    if (bottom !== null) l.bottom = bottom;
   }
   return { letters, lines };
 }
