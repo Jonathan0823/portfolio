@@ -18,8 +18,14 @@ const education = await getRoles('education');
             <span>{formatRange(e.data.start, e.data.end)}</span>
             <span>{formatDuration(squares.length)}</span>
           </p>
-          <div class="hidden max-w-[204px] flex-wrap gap-[3px] md:flex" role="img" aria-label={`${squares.length} months`}>
-            {squares.map(() => <span class="sq size-3.5 bg-square" />)}
+          <div
+            class="hidden max-w-[204px] flex-wrap gap-[3px] md:flex"
+            role="img"
+            aria-label={`${squares.length} months`}
+          >
+            {squares.map(() => (
+              <span class="sq size-3.5 bg-square" />
+            ))}
           </div>
         </div>
         <div class="col-span-12 flex flex-col md:col-span-9">
