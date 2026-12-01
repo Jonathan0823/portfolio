@@ -1,0 +1,49 @@
+---
+// The contact row everywhere it appears (hero, story, closing): one dark email pill, then GitHub, LinkedIn and the
+// résumé as quiet underlined links. `glyph` adds the hooks the hero's glyph spill looks for (glyph-spill.ts reads
+// [data-hero-links] a[data-glyph-for]), so only the hero turns it on.
+import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL, MAILTO_URL } from '@/lib/profile';
+import { cvAvailable } from '@/lib/site-data';
+import { heatIcons } from '@/lib/heat-icons';
+import ButtonIcon from './ButtonIcon.astro';
+
+interface Props {
+  /** sm for the hero and story, md for the closing */
+  size?: 'sm' | 'md';
+  /** show the résumé link when public/cv.pdf exists */
+  cv?: boolean;
+  glyph?: boolean;
+  class?: string;
+}
+const { size = 'sm', cv = false, glyph = false, class: extra } = Astro.props;
+
+const md = size === 'md';
+const icons = heatIcons(md ? 15 : 14);
+const text = md ? 'text-base leading-6' : 'text-sm leading-5';
+const pill = `btn-with-icon rounded-full bg-ink font-medium text-paper no-underline ${text} ${md ? 'px-6 py-3.5' : 'px-5 py-2.5'}`;
+const quiet = `btn-with-icon font-medium text-ink underline decoration-ink/15 underline-offset-4 hover:decoration-ink ${text}`;
+const showCv = cv && cvAvailable();
+const links = [
+  { href: GITHUB_URL, key: 'git', icon: icons.git, label: 'GitHub' },
+  { href: LINKEDIN_URL, key: 'linkedin', icon: icons.linkedin, label: 'LinkedIn' },
+  ...(showCv ? [{ href: '/cv.pdf', key: 'resume', icon: icons.resume, label: 'Résumé' }] : []),
+];
+---
+
+<div
+  data-hero-links={glyph ? '' : undefined}
+  class:list={['relative flex flex-wrap items-center gap-x-6 gap-y-4', extra]}
+>
+  <a href={MAILTO_URL} data-glyph-for={glyph ? 'mail' : undefined} data-pixel-btn="dark" class={pill} style={icons.mail.style}>
+    <ButtonIcon icon={icons.mail} />
+    {CONTACT_EMAIL}
+  </a>
+  <span class="flex flex-wrap items-center gap-x-6 gap-y-3">
+    {links.map((l) => (
+      <a href={l.href} data-glyph-for={glyph && l.key !== 'resume' ? l.key : undefined} data-pixel-btn class={quiet} style={l.icon.style}>
+        <ButtonIcon icon={l.icon} />
+        {l.label}
+      </a>
+    ))}
+  </span>
+</div>

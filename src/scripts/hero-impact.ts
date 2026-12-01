@@ -118,14 +118,15 @@ export function createSchedule(): Schedule {
   };
 }
 
-/** the landing knocks its line crooked, the nearest letters the most; they are what the mascot then has to fix */
+/** the landing knocks its whole line crooked, the nearest letters the most; they are what the mascot then has to fix */
 export function knockLine(a: Actor, schedule: Schedule, rand: () => number): void {
   const at = a.letters.indexOf(a.landing);
-  a.queue = a.letters.filter((_, j) => Math.abs(j - at) <= 2);
+  // the knock reaches both ends of the line, fading with distance as a two-letter reach used to
+  const reach = Math.max(2, at, a.letters.length - 1 - at);
+  a.queue = [...a.letters];
   a.letters.forEach((l, j) => {
     const distance = Math.abs(j - at);
-    if (distance > 2) return;
-    const amp = Math.max(0.35, 1 - distance / 3);
+    const amp = Math.max(0.35, 1 - distance / (reach + 1));
     const sign = rand() < 0.5 ? -1 : 1;
     // the knock travels outward, the nearest letters dipping first
     const step = rippleStep(distance);

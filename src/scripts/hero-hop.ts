@@ -15,17 +15,15 @@ export function startHop(a: Actor, to: Letter, dur: number, h: number, then: The
   a.at = to;
 }
 
-/** the idle step off its place and back, along the given line; unit is pixels per half cell */
-export function makeWander(line: Letter[], unit: number): (a: Actor, back: boolean) => boolean {
+/** the idle step off its place and back, among the given letters but never onto a taken one; unit is pixels per half cell */
+export function makeWander(line: Letter[], unit: number, taken: Letter[] = []): (a: Actor, back: boolean) => boolean {
   return (a, back) => {
     const w = a.sprite.width * unit;
     if (back) {
       startHop(a, a.home, 0.3, 22, 'idle', w);
       return true;
     }
-    const near = [a.home, ...line].filter(
-      (l) => l !== a.at && Math.abs(l.x - a.home.x) < 130 && l.ch !== 'n' && l.ch !== 'u',
-    );
+    const near = [a.home, ...line].filter((l) => l !== a.at && Math.abs(l.x - a.home.x) < 130 && !taken.includes(l));
     if (a.name !== 'clawd' || !near.length) return false;
     startHop(a, near[0], 0.3, 22, 'idle', w);
     return true;

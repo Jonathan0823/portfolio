@@ -37,6 +37,7 @@ import { mountHeroPointer } from './hero-pointer';
 import { pokeHandlers } from './hero-poke';
 import { makeActor, stepIdle, type Actor, type IdleCtx } from './hero-actor';
 import { newLook, type Look } from './hero-look';
+import { middleLetter, perches, pickHomes } from './hero-perch';
 
 /** the show starts this long after the hero has settled */
 const START_DELAY_MS = 500;
@@ -74,14 +75,19 @@ function play(hero: HeroField | null): () => void {
   const { letters, lines } = measureHeadline(h1, box, dpr);
   if (lines.length < 2) return () => {};
 
-  const find = (line: number, ch: string) => lines[line].find((l) => l.ch === ch) ?? lines[line][0];
   const hostTop = hero.rect().top - box.top;
   const lavaAt = (x: number) =>
     hostTop + field.surface[Math.min(field.columns - 1, Math.max(0, Math.floor(x / cs)))] * cs;
   const make = (name: Actor['name'], line: number, landing: Letter, home: Letter) =>
     makeActor(name, name === 'pi' ? PI : CLAWD, lines[line], landing, home, lavaAt(landing.x + landing.w / 2), unit);
-  const clawd = make('clawd', 0, find(0, 'I'), find(1, 'u'));
-  const pi = make('pi', 1, find(1, 'u'), find(1, 'n'));
+  // Clawd lands mid-line so the knock spreads both ways; both settle where the second line has room above it
+  const drop = middleLetter(lines[0]);
+  const bodyW = Math.max(CLAWD.width, PI.width) * unit;
+  const bodyH = CLAWD.height * unit;
+  const spots = perches(lines[1], lines[0], bodyW, bodyH, drop.x + drop.w / 2);
+  const homes = pickHomes(spots, CLAWD.width * unit, PI.width * unit);
+  const clawd = make('clawd', 0, drop, homes.clawd);
+  const pi = make('pi', 1, homes.clawd, homes.pi);
   const actors = [clawd, pi];
   const sizeOf = (a: Actor) => ({ w: a.sprite.width * unit, h: a.sprite.height * unit });
   /** Pi falls onto Clawd's head: where its feet land */
@@ -89,7 +95,7 @@ function play(hero: HeroField | null): () => void {
   /** Pi waits until Clawd has straightened everything and is heading home */
   const startWhen = (a: Actor) =>
     a === clawd || (clawd.queue.length > 0 && clawd.next >= clawd.queue.length && clawd.then === 'home');
-  const wander = makeWander(lines[1], unit);
+  const wander = makeWander(spots, unit, [homes.clawd, homes.pi]);
   const lastLine = lines[lines.length - 1];
   const lastLineTop = (x: number) =>
     lastLine.reduce((b, l) => (Math.abs(l.x + l.w / 2 - x) < Math.abs(b.x + b.w / 2 - x) ? l : b)).top;
