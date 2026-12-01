@@ -43,7 +43,11 @@ const navLinks = [
   <main id="main" tabindex="-1" class="focus:outline-none">
     <!-- the same pixel hero as the home page (the pour and the glyph spill), without the mascots -->
     <section id="top" data-mascots="off" class="relative flex flex-col">
-      <div data-pixel-field="hero" aria-hidden="true" class="h-[200px] w-full md:h-[336px]"></div>
+      <div
+        data-pixel-field="hero"
+        aria-hidden="true"
+        class="h-[200px] w-full md:h-[336px] md:pointer-fine:h-[min(17.5vw,40svh)]"
+      ></div>
       <canvas data-glyph aria-hidden="true" class="pointer-events-none absolute top-0 left-0 z-[5] hidden"></canvas>
       <div class="flex flex-col gap-6 px-5 pt-4 pb-4 md:gap-6 md:px-24 md:pt-0 md:pb-4">
         <h1

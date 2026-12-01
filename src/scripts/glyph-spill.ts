@@ -82,7 +82,7 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     fieldCell = 10;
 
   const canRun = () => onScreen && hasRoom && !document.hidden;
-  const isCompact = () => isCompactHero(hero.field().cellSize);
+  const isCompact = () => isCompactHero(hero.field().width);
 
   const measureText = (heroRect: DOMRect, blocks: HTMLElement[]) => {
     let right = 0,

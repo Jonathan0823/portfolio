@@ -1,4 +1,4 @@
-import { HEAT_PALETTE, createField, stepField, type Field, type FieldShape } from './pixel-math';
+import { HEAT_PALETTE, ZOOMABLE_QUERY, createField, stepField, type Field, type FieldShape } from './pixel-math';
 import { decayFactor } from './timing';
 import { paintCell } from './field-paint';
 import { gridLayer } from './grid-layer';
@@ -35,6 +35,8 @@ export function mountHeroField(
     shape?: (motion: boolean) => FieldShape;
     /** px the canvas reaches past the host, behind the content; heat shows there */
     bleed?: number;
+    /** where the browser zooms, cells are sized to make this many columns */
+    columns?: number;
   } = {},
 ): HeroField {
   const seed = options.seed ?? SEED;
@@ -125,7 +127,8 @@ export function mountHeroField(
     canvas.width = Math.max(1, Math.round(w * dpr));
     canvas.height = Math.max(1, Math.round((h + bleed) * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    field = createField(w, h, bleed);
+    const scaled = options.columns && window.matchMedia?.(ZOOMABLE_QUERY).matches;
+    field = createField(w, h, bleed, scaled ? w / options.columns! : undefined);
     grid.fit(field.cellSize);
     dirty = true;
     schedule();

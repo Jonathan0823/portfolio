@@ -7,6 +7,7 @@ import {
   whenIdle,
 } from './motion';
 import { mountHeroField, type HeroField } from './hero-field';
+import { FIELD_COLUMNS } from './pixel-math';
 import { mountCursor } from './cursor';
 import { mountGlyphSpill, type GlyphSpill } from './glyph-spill';
 import { FIELD_BLEED, fieldShape } from './field-edges';
@@ -54,6 +55,7 @@ if (typeof window.matchMedia === 'function') {
       },
       // the footer bleeds further up so the tide has room to rise
       bleed: kind === 'foot' ? FOOT_BLEED : FIELD_BLEED,
+      columns: kind === 'hero' || kind === 'foot' ? FIELD_COLUMNS : undefined,
     });
   });
   const hero = fields[hosts.findIndex((h) => h.dataset.pixelField === 'hero')] ?? null;

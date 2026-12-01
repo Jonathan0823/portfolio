@@ -2,15 +2,22 @@
 import ContactLinks from './ContactLinks.astro';
 ---
 
-<!-- phones: the hero is as tall as its content, so the next section peeks in; md and up fill the screen -->
-<section id="top" class="relative flex flex-col md:h-svh md:min-h-[800px]">
-  <div data-pixel-field="hero" aria-hidden="true" class="h-[200px] w-full md:h-[336px]"></div>
+<!-- phones: the hero is as tall as its content, so the next section peeks in; md and up fill at least the screen,
+     and grow past it on short windows (a zoomed 1080p screen) rather than squash the lava.
+     With a mouse the lava is sized from the window (hero-field.ts sizes its cells to match), so zoom leaves it as it is,
+     and the name and spacing follow the window's height -->
+<section id="top" class="relative flex flex-col md:min-h-[max(100svh,800px)] md:pointer-fine:min-h-svh">
+  <div
+    data-pixel-field="hero"
+    aria-hidden="true"
+    class="h-[200px] w-full md:h-[336px] md:shrink-0 md:pointer-fine:h-[min(17.5vw,40svh)]"
+  ></div>
   <canvas data-glyph aria-hidden="true" class="pointer-events-none absolute top-0 left-0 z-[5] hidden"></canvas>
-  <div class="flex flex-col justify-end gap-6 px-5 pt-4 pb-8 md:flex-1 md:gap-8 md:px-24 md:pt-0 md:pb-20">
+  <div class="flex flex-col justify-end gap-6 px-5 pt-4 pb-8 md:flex-1 md:gap-8 md:px-24 md:pt-0 md:pb-20 md:pointer-fine:gap-[clamp(16px,calc(7.3svh_-_37px),32px)] md:pointer-fine:pb-[clamp(16px,calc(25svh_-_157px),80px)]">
     <h1
       data-glyph-text
       data-intro-rise
-      class="text-[clamp(72px,19vw,112px)] leading-[0.9] font-semibold tracking-[-0.04em] md:text-[min(168px,calc((100vw_-_192px)/4.375))]"
+      class="text-[clamp(72px,19vw,112px)] leading-[0.9] font-semibold tracking-[-0.04em] md:text-[min(168px,calc((100vw_-_192px)/4.375))] md:pointer-fine:text-[min(168px,17.7svh,calc((100vw_-_192px)/4.375))]"
     >
       <span class="sr-only text-base">Software Engineer — </span>Eguin
       <br />
