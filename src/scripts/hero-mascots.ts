@@ -10,6 +10,7 @@
 // weight of a landing in hero-impact and hero-landing; what it all looks like in the drawing modules.
 import type { HeroField } from './hero-field';
 import type { View } from './mascot-draw';
+import { spriteUnit } from './mascot-scale';
 import { CLAWD, PI } from './mascot-sprites';
 import { REDUCE_QUERY, prefersReducedMotion } from './motion';
 import { measureHeadline, type Letter } from './hero-headline';
@@ -44,8 +45,6 @@ import { middleLetter, perches, pickHomes } from './hero-perch';
 const START_DELAY_MS = 500;
 /** an idle show redraws this often: it has nothing fast to show */
 const IDLE_FRAME_MS = 32;
-/** a sprite pixel on a phone, px (half a lava cell would be 4) */
-const PHONE_UNIT = 3;
 
 /** Plays the intro once the hero has settled; the returned function ends it at once, leaving the real headline. */
 export function mountHeroMascots(hero: HeroField | null, settled: Promise<void>): () => void {
@@ -70,9 +69,7 @@ function play(hero: HeroField | null): () => void {
   if (!hero || !section || !h1 || prefersReducedMotion()) return () => {};
   const field = hero.field();
   const cs = field.cellSize;
-  // a sprite pixel is half a lava cell, except on phones, where the headline is less than half as big and the
-  // mascots would crowd it: there it is a quarter smaller
-  const unit = matchMedia('(min-width: 768px)').matches ? cs / 2 : PHONE_UNIT;
+  const unit = spriteUnit(cs);
   const dpr = Math.min(2, devicePixelRatio || 1);
   const box = section.getBoundingClientRect();
   const W = Math.round(box.width);
