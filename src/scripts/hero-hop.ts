@@ -22,9 +22,7 @@ export function stepHop(a: Actor, rand: () => number): Look {
   a.x = a.hop.x0 + (a.hop.x1 - a.hop.x0) * e;
   a.y = a.hop.y0 + (a.hop.y1 - a.hop.y0) * e;
   a.leg = Math.floor(a.t / 0.06) % 2 ? 1 : 0;
-  // a low scuttle (h <= 8) is not a leap, so it hardly stretches
-  const low = a.hop.h <= 8;
-  const [tsx, tsy] = low ? [1.04, 0.97] : p < 0.12 ? [1.08, 0.88] : p < 0.85 ? [0.94, 1.1] : [1, 1];
+  const [tsx, tsy] = p < 0.12 ? [1.08, 0.88] : p < 0.85 ? [0.94, 1.1] : [1, 1];
   const look = newLook({
     lift: Math.sin(p * Math.PI) * a.hop.h,
     tilt: (a.hop.x1 - a.hop.x0 > 0 ? 1 : -1) * Math.sin(p * Math.PI) * 5,

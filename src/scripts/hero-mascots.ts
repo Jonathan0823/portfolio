@@ -246,10 +246,10 @@ function play(hero: HeroField | null): () => void {
         idle.dt = dt;
         idle.now = now;
         idle.charge = charge;
-        // either may wander while the other stands still, and nobody does while Pi sits on Clawd
-        idle.canWander = !pair.sitting() && (a === pi ? clawd.mode === 'idle' : pi.mode === 'idle');
+        // either may wander while the other stands still
+        idle.canWander = a === pi ? clawd.mode === 'idle' : pi.mode === 'idle';
         const look = stepIdle(a, idle);
-        pair.layer(a, look, now, dt);
+        pair.layer(a, look, now);
         return look;
       default:
         return newLook();
