@@ -6,6 +6,7 @@ import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL, MAILTO_URL } from '@/lib/profi
 import { cvAvailable } from '@/lib/site-data';
 import { heatIcons } from '@/lib/heat-icons';
 import ButtonIcon from './ButtonIcon.astro';
+import QuietLink from './QuietLink.astro';
 
 interface Props {
   /** sm for the hero and story, md for the closing */
@@ -21,7 +22,6 @@ const md = size === 'md';
 const icons = heatIcons(md ? 15 : 14);
 const text = md ? 'text-base leading-6' : 'text-sm leading-5';
 const pill = `btn-with-icon rounded-full bg-ink font-medium text-paper no-underline ${text} ${md ? 'px-6 py-3.5' : 'px-5 py-2.5'}`;
-const quiet = `btn-with-icon font-medium text-ink underline decoration-ink/15 underline-offset-4 hover:decoration-ink ${text}`;
 const showCv = cv && cvAvailable();
 const links = [
   { href: GITHUB_URL, key: 'git', icon: icons.git, label: 'GitHub' },
@@ -46,16 +46,14 @@ const links = [
   </a>
   <span class="flex flex-wrap items-center gap-x-6 gap-y-3">
     {links.map((l) => (
-      <a
+      <QuietLink
         href={l.href}
+        icon={l.icon}
+        size={size}
         data-glyph-for={glyph && l.key !== 'resume' ? l.key : undefined}
-        data-pixel-btn
-        class={quiet}
-        style={l.icon.style}
       >
-        <ButtonIcon icon={l.icon} />
         {l.label}
-      </a>
+      </QuietLink>
     ))}
   </span>
 </div>

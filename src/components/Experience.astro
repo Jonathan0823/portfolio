@@ -2,7 +2,7 @@
 import Section from './Section.astro';
 import Visual from './Visual.astro';
 import TechStack from './TechStack.astro';
-import ButtonIcon from './ButtonIcon.astro';
+import QuietLink from './QuietLink.astro';
 import { cvAvailable } from '@/lib/site-data';
 import { getProjects, getRoles } from '@/lib/content';
 import { heatIcons } from '@/lib/heat-icons';
@@ -22,7 +22,7 @@ const work = (await getRoles('work')).map((role) => {
   };
 });
 const cv = cvAvailable();
-const icons = heatIcons(15);
+const icons = heatIcons(14);
 const shipped = (n: number) => `${n} ${n === 1 ? 'result' : 'results'} shipped`;
 const place = (r: { org: string; location?: string }) => [r.org, r.location].filter(Boolean).join(', ');
 const summary = (sq: { hasAchievement: boolean }[]) =>
@@ -31,17 +31,10 @@ const summary = (sq: { hasAchievement: boolean }[]) =>
 
 <Section id="experience" title="Experience.">
   {cv && (
-    <a
-      slot="aside"
-      href="/cv.pdf"
-      data-pixel-btn
-      class="btn-with-icon ml-auto rounded-full border border-[#d4d4d4] px-[23px] py-[15px] text-base font-medium no-underline"
-      style={icons.resume.style}
-    >
-      <ButtonIcon icon={icons.resume} />
+    <QuietLink slot="aside" href="/cv.pdf" icon={icons.resume} class="whitespace-nowrap">
       <span class="md:hidden">CV (PDF)</span>
-      <span class="hidden md:inline">Download CV (PDF)</span>
-    </a>
+      <span class="hidden md:inline">Résumé (PDF)</span>
+    </QuietLink>
   )}
   {work.map(({ role, squares, range, duration }) => (
     <div data-role class="grid grid-cols-12 gap-x-6 border-t border-ink pt-8 pb-4 md:py-10">
