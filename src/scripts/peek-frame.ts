@@ -88,6 +88,8 @@ export function mountPeekFrame(canvas: HTMLCanvasElement, reduced: boolean): Pee
   let base = 0;
   let baseAt = 0;
   let kick = 0;
+  // what the finished ring was last painted with: it moves a few times a second, so most frames have nothing to draw
+  let painted = '';
 
   const measure = (side: Side) => {
     const w = canvas.offsetWidth,
@@ -123,6 +125,12 @@ export function mountPeekFrame(canvas: HTMLCanvasElement, reduced: boolean): Pee
 
   const frame = (now: number) => {
     raf = 0;
+    const key = phase === 'shown' ? `${stepAt(now)}:${dir}` : '';
+    if (key && key === painted) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    painted = key;
     const t = draw(now);
     if (phase === 'build' && t >= 1) phase = 'shown';
     if (phase === 'scatter' && t >= 1) {
@@ -136,6 +144,7 @@ export function mountPeekFrame(canvas: HTMLCanvasElement, reduced: boolean): Pee
 
   const run = () => {
     cancelAnimationFrame(raf);
+    painted = '';
     raf = requestAnimationFrame(frame);
   };
 

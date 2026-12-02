@@ -91,7 +91,7 @@ const how = (sections: { label: string; text: string }[]) =>
     <div
       data-peek
       aria-hidden="true"
-      class="pointer-events-none fixed top-0 left-0 z-[45] hidden aspect-[16/10] w-[min(380px,32vw)]"
+      class="pointer-events-none fixed top-0 left-0 z-[45] hidden aspect-[16/10] will-change-transform w-[min(380px,32vw)]"
     >
       <div data-peek-content class="absolute inset-0">
         {projects.map(

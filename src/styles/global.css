@@ -208,3 +208,11 @@ html[data-cover] [data-intro-rise] {
     @apply bg-paper text-ink font-sans antialiased;
   }
 }
+
+/* sections that are far offscreen skip layout and paint, which makes every scroll-time layout cheaper; Projects stays out because its fixed preview would be positioned against it, and #github keeps its tooltip unclipped */
+#education,
+#experience,
+#skills {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 700px;
+}

@@ -1,5 +1,6 @@
 import type { HeroField } from './hero-field';
 import { TAP_MS } from './cursor-math';
+import { SCROLL_HIT_MS, throttle } from './timing';
 import { isShapeName } from './cursor-shapes';
 import { startCharge, type Charger } from './charger';
 import { mountHoldHint } from './hold-hint';
@@ -42,7 +43,6 @@ export function mountCursor(fields: HeroField[]): () => void {
   let charger: Charger | null = null,
     chargeStrong = false,
     pressedClickable = false;
-  let scrollRaf = 0;
 
   const syncVisible = () => pointer.setVisible(inside && !overTextField);
   const syncMagnets = () => magnets.update(x, y, inside && !overShape);
@@ -79,17 +79,14 @@ export function mountCursor(fields: HeroField[]): () => void {
     navMagnet.update(x, y, true);
     syncMagnets();
   };
-  // scrolling moves content under a still pointer, so what it is over changes without a mouse move
-  const onScroll = () => {
-    if (scrollRaf || !inside) return;
-    scrollRaf = requestAnimationFrame(() => {
-      scrollRaf = 0;
-      if (!inside) return;
-      evaluate(document.elementFromPoint(x, y));
-      navMagnet.update(x, y, true);
-      syncMagnets();
-    });
-  };
+  // scrolling moves content under a still pointer, so what it is over changes without a mouse move.
+  // Throttled: the hit test and the rects behind it are too costly for every scrolled frame
+  const onScroll = throttle(() => {
+    if (!inside) return;
+    evaluate(document.elementFromPoint(x, y));
+    navMagnet.update(x, y, true);
+    syncMagnets();
+  }, SCROLL_HIT_MS);
   const onLeave = () => {
     inside = false;
     pointer.setInField(false);
@@ -160,7 +157,7 @@ export function mountCursor(fields: HeroField[]): () => void {
     window.removeEventListener('mouseup', onUp);
     document.removeEventListener('selectionchange', onSelection);
     window.removeEventListener('scroll', onScroll);
-    cancelAnimationFrame(scrollRaf);
+    onScroll.cancel();
     document.documentElement.removeEventListener('mouseleave', onLeave);
     document.removeEventListener('mouseout', onOut);
     window.removeEventListener('blur', onLeave);
