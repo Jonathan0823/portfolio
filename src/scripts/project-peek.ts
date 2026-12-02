@@ -1,7 +1,7 @@
 import { createAssembler, NONE } from './pixel-assemble';
 import { mountPeekFrame } from './peek-frame';
 import { canRunCursor } from './motion';
-import { easeFactor, frameScale } from './timing';
+import { SCROLL_HIT_MS, easeFactor, frameScale, throttle } from './timing';
 
 const BUILD_MS = 560;
 const SWITCH_MS = 420;
@@ -73,8 +73,7 @@ if (peek && list && canRunCursor()) {
     }, LINGER_MS);
   };
 
-  let pointerIn = false,
-    scrollRaf = 0;
+  let pointerIn = false;
   const evaluate = (target: Element | null, clientY: number) => {
     const row = target?.closest<HTMLElement>('[data-project]');
     const onSummary = row && target?.closest('[data-cursor="eye"]');
@@ -97,15 +96,8 @@ if (peek && list && canRunCursor()) {
     pointerIn = false;
     hide();
   });
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!pointerIn || scrollRaf) return;
-      scrollRaf = requestAnimationFrame(() => {
-        scrollRaf = 0;
-        evaluate(document.elementFromPoint(targetX, targetY), targetY);
-      });
-    },
-    { passive: true },
-  );
+  const onScroll = throttle(() => {
+    if (pointerIn) evaluate(document.elementFromPoint(targetX, targetY), targetY);
+  }, SCROLL_HIT_MS);
+  window.addEventListener('scroll', onScroll, { passive: true });
 }
