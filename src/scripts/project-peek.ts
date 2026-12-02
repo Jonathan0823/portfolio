@@ -16,6 +16,16 @@ if (peek && list && canRunCursor()) {
   const items = [...peek.querySelectorAll<HTMLElement>('[data-peek-item]')];
   const assembler = createAssembler(items, peek.querySelector<HTMLCanvasElement>('[data-peek-px]')!);
   items.forEach((el) => (el.hidden = false));
+  // the card sits in a hidden box, so a lazy image would only start loading at the first hover, in the middle of the build; fetch and decode them once the page is idle
+  const preload = () =>
+    items.forEach((el) => {
+      const img = el.querySelector('img');
+      if (!img) return;
+      img.loading = 'eager';
+      img.decode().catch(() => {});
+    });
+  if ('requestIdleCallback' in window) requestIdleCallback(preload, { timeout: 3000 });
+  else setTimeout(preload, 1500);
   const framer = mountPeekFrame(peek.querySelector<HTMLCanvasElement>('[data-peek-frame]')!, false);
   let current: string | null = null;
   let x = 0,
