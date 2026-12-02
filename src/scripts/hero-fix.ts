@@ -20,9 +20,9 @@ const LEG_S = 0.06;
 /** the first letter is fixed 1.25x as fast as the base time says, the last 0.75x */
 const FIRST_SCALE = 1.25;
 const LAST_SCALE = 0.75;
-const HOP_S = 0.2;
-const PUSH_S = 0.14;
-const DWELL_S = 0.06;
+const HOP_S = 0.16;
+const PUSH_S = 0.11;
+const DWELL_S = 0.045;
 /** a hop between letters is this high (px) */
 export const FIX_HOP_PX = 18;
 
