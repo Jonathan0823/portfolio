@@ -136,13 +136,6 @@ const dayLabels = [
   </figcaption>
 </figure>
 
-<style>
-  [data-calendar] rect[data-col] {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-</style>
-
 <script>
   import { HEAT_PALETTE } from '@/lib/palette';
   import { prefersReducedMotion } from '@/scripts/motion';
@@ -168,6 +161,8 @@ const dayLabels = [
   // the day under the pointer is marked: it grows, rises and gets an outline, easing in and out per cell
   const PICK_FADE_MS = 120;
   const PICK_SCALE = 1.6;
+  // the page behind the graph: veils and the selected day's outline are painted in it
+  const PAGE = '#ffffff';
   // a tap that moves less than this selects a day; more is a swipe
   const TAP_SLOP = 8;
   // the touch grab target is at least this big, whatever the cell size
@@ -188,19 +183,19 @@ const dayLabels = [
       fill: el.getAttribute('fill')!,
       /** 0..1: how selected the cell is, easing toward its target */
       pick: 0,
-      /** what is on the element now, so a frame only writes what changed (restyling every cell every frame is what makes the sweep heavy) */
-      shown: { opacity: '' },
       /** the cell's centre, in the graph's own units */
       mx: Number(el.getAttribute('x')) + (CAL.cell - 2) / 2,
       my: Number(el.getAttribute('y')) + (CAL.cell - 2) / 2,
     }));
-    // the wave is drawn here, on one canvas over the graph, instead of restyling the cells it passes over
+    // everything that moves (the dim, the waves, the raised cells) is drawn on one canvas over the graph: restyling the svg's cells repaints all of them every frame
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     svg.after(canvas);
     const ctx = canvas.getContext('2d')!;
     let painted = false;
+    /** canvas pixels per graph unit */
+    let k = 1;
     const fitCanvas = () => {
       const dpr = Math.min(2, devicePixelRatio || 1);
       const w = svg.clientWidth,
@@ -208,11 +203,15 @@ const dayLabels = [
       if (!w || !h) return;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      const k = (w / svg.viewBox.baseVal.width) * dpr;
+      k = (w / svg.viewBox.baseVal.width) * dpr;
       ctx.setTransform(k, 0, 0, k, 0, 0);
       painted = false;
     };
-    new ResizeObserver(fitCanvas).observe(svg);
+    // resizing wipes the canvas, so a day that is still selected is drawn again
+    new ResizeObserver(() => {
+      fitCanvas();
+      raf ||= requestAnimationFrame(frame);
+    }).observe(svg);
     fitCanvas();
     const byPosition = new Map(cells.map((c) => [c.col + ',' + c.row, c]));
     const columns = Math.max(...cells.map((c) => c.col)) + 1;
@@ -220,11 +219,6 @@ const dayLabels = [
     let waves: Wave[] = [];
     let raf = 0;
     const spot = { col: 0, row: 0, amount: 0, target: 0, last: 0 };
-    // cells near the cursor rise: they are redrawn on a layer above the grid so a raised cell overlaps its neighbours, not the reverse
-    const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    layer.style.pointerEvents = 'none';
-    svg.appendChild(layer);
-    const raised = new Map<SVGRectElement, SVGRectElement>();
     let selected: (typeof cells)[number] | null = null;
     let hover: (typeof cells)[number] | null = null;
     let chosen: (typeof cells)[number] | null = null;
@@ -240,6 +234,15 @@ const dayLabels = [
     const scroller = fig.querySelector<HTMLElement>('[data-scroller]')!;
     const grab = fig.querySelector<HTMLElement>('[data-grab]')!;
 
+    const SIZE = CAL.cell - 2;
+    /** a square of the given side around (x, y) */
+    const square = (x: number, y: number, side: number, fill: string, alpha = 1) => {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = fill;
+      ctx.fillRect(x - side / 2, y - side / 2, side, side);
+      painted = true;
+    };
+
     const frame = (now: number) => {
       const dt = now - (spot.last || now);
       const step = reduced ? 1 : Math.min(1, dt / SPOT_FADE_MS);
@@ -247,68 +250,60 @@ const dayLabels = [
       spot.amount = stepToward(spot.amount, spot.target, step);
       const pickStep = reduced ? 1 : Math.min(1, dt / PICK_FADE_MS);
       let settling = false;
-      if (painted) ctx.clearRect(0, 0, svg.viewBox.baseVal.width, svg.viewBox.baseVal.height);
+      const { width, height } = svg.viewBox.baseVal;
+      if (painted) ctx.clearRect(0, 0, width, height);
       painted = false;
+      // collected first and drawn after every cell is covered, so no cover lands on a neighbour that overlaps it
+      const swells: { x: number; y: number; side: number; fill: string; alpha: number }[] = [];
+      const raised: { c: (typeof cells)[number]; fill: string; scale: number; rise: number }[] = [];
       for (const c of cells) {
         const pickTarget = c === selected ? 1 : 0;
         c.pick = stepToward(c.pick, pickTarget, pickStep);
         if (c.pick !== pickTarget) settling = true;
         const w = waveStrength(waves, c.col, c.row, now);
-        // a wave lights the cell back up through the dim
-        const dim =
-          spot.amount > 0 ? spotlight(Math.hypot(c.col + 0.5 - spot.col, c.row + 0.5 - spot.row), spot.amount) : 1;
-        const opacity = Math.max(dim, w);
-        const rise =
-          spot.amount > 0 ? lift(Math.hypot(c.col + 0.5 - spot.col, c.row + 0.5 - spot.row), spot.amount) : 0;
+        const distance = spot.amount > 0 ? Math.hypot(c.col + 0.5 - spot.col, c.row + 0.5 - spot.row) : 0;
+        const dim = spot.amount > 0 ? spotlight(distance, spot.amount) : 1;
+        const rise = spot.amount > 0 ? lift(distance, spot.amount) : 0;
         const level = c.level < 0 ? (w > 0.35 ? 1 : -1) : Math.min(5, c.level + Math.round(w * 3));
         const fill = level < 0 ? c.fill : HEAT_PALETTE[level];
-        const pick = c.pick;
         const base = 1 + 0.8 * w + 0.15 * rise;
-        const scale = base + (PICK_SCALE - base) * pick;
-        let clone = raised.get(c.el);
-        if (rise > 0.02 || pick > 0.01) {
-          if (!clone) {
-            const body = c.el.cloneNode() as SVGRectElement;
-            body.removeAttribute('data-tip');
-            layer.append(body);
-            raised.set(c.el, (clone = body));
-          }
-          const body = clone;
-          // the neighbours only swell a little, so the selected day stands clear of them
-          const raise = Math.max(0.3 * rise, pick);
-          const lifted = 0.8 * rise + 3.2 * pick;
-          const shadow = 0.45 + 0.2 * pick;
-          c.el.style.opacity = c.shown.opacity = '0';
-          body.style.opacity = '1';
-          body.setAttribute('fill', fill);
-          // the stroke is divided by the scale so it stays 2px on screen
-          body.setAttribute('stroke', '#ffffff');
-          body.setAttribute('stroke-width', String(2 / scale));
-          body.setAttribute('stroke-opacity', String(pick));
-          const transform = `translateY(${-lifted}px) scale(${scale})`;
-          body.style.transform = transform;
-          body.style.filter = `drop-shadow(0 ${3 * raise + 2 * pick}px ${1.5 * raise + pick}px rgba(17,17,17,${shadow}))`;
-          continue;
-        }
-        if (clone) {
-          clone.remove();
-          raised.delete(c.el);
-        }
-        // the wave is not drawn on the cell: it goes on the canvas above the graph, so the svg is only restyled for the dim
-        const nextOpacity = dim < 1 ? (Math.round(dim * 50) / 50).toString() : '';
-        if (c.shown.opacity !== nextOpacity) c.el.style.opacity = c.shown.opacity = nextOpacity;
-        if (w > 0.03) {
-          // composited over the dimmed cell below, so the two together show what max(dim, w) asked for
-          ctx.globalAlpha = dim < 1 ? Math.max(0, (Math.max(dim, w) - dim) / (1 - dim)) : 1;
-          ctx.fillStyle = fill;
-          const side = (CAL.cell - 2) * scale;
-          ctx.fillRect(c.mx - side / 2, c.my - side / 2, side, side);
-          painted = true;
+        const scale = base + (PICK_SCALE - base) * c.pick;
+        // a veil of page colour over the cell dims it; it reaches a little past the cell to take its soft edge too
+        const isRaised = rise > 0.02 || c.pick > 0.01;
+        if (isRaised || dim < 1) square(c.mx, c.my, SIZE + 1, PAGE, isRaised ? 1 : 1 - dim);
+        if (isRaised) raised.push({ c, fill, scale, rise });
+        // a wave lights the cell back up through the dim: composited over it, the two show max(dim, w)
+        else if (w > 0.03) {
+          const alpha = dim < 1 ? Math.max(0, (Math.max(dim, w) - dim) / (1 - dim)) : 1;
+          swells.push({ x: c.mx, y: c.my, side: SIZE * scale, fill, alpha });
         }
       }
-      // the selected day stays on top of its raised neighbours, or their edges would cut across its outline
-      const top = selected && raised.get(selected.el);
-      if (top && layer.lastChild !== top) layer.append(top);
+      for (const s of swells) square(s.x, s.y, s.side, s.fill, s.alpha);
+      // the selected day is drawn last, or its raised neighbours' edges would cut across its outline
+      raised.sort((a, b) => Number(a.c === selected) - Number(b.c === selected));
+      for (const { c, fill, scale, rise } of raised) {
+        const { pick } = c;
+        // the neighbours only swell a little, so the selected day stands clear of them
+        const raise = Math.max(0.3 * rise, pick);
+        const side = SIZE * scale;
+        // kept inside the graph: the canvas ends at its edges
+        const half = side / 2 + pick;
+        const x = Math.min(width - half, Math.max(half, c.mx));
+        const y = Math.min(height - half, Math.max(half, c.my - (0.8 * rise + 3.2 * pick)));
+        // canvas shadows are measured in canvas pixels, not in the graph's units
+        ctx.shadowColor = `rgba(17,17,17,${0.45 + 0.2 * pick})`;
+        ctx.shadowOffsetY = (3 * raise + 2 * pick) * k;
+        ctx.shadowBlur = 2 * (1.5 * raise + pick) * k;
+        square(x, y, side, fill);
+        ctx.shadowColor = 'transparent';
+        if (pick > 0) {
+          ctx.globalAlpha = pick;
+          ctx.strokeStyle = PAGE;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x - side / 2, y - side / 2, side, side);
+        }
+      }
+      ctx.globalAlpha = 1;
       waves = liveWaves(waves, now);
       raf = waves.length || spot.amount !== spot.target || settling ? requestAnimationFrame(frame) : 0;
       if (!raf) spot.last = 0;
@@ -350,7 +345,8 @@ const dayLabels = [
       placeTip();
     };
     const openTip = (text: string, x: number, y: number) => {
-      tip.textContent = text;
+      // rewriting the same text would still make the browser lay the tooltip out again
+      if (tip.textContent !== text) tip.textContent = text;
       const room = fig.clientWidth - tip.offsetWidth;
       tip.style.transform = `translate(${Math.max(0, Math.min(x, room))}px,${y}px)`;
       tip.style.opacity = '1';
@@ -366,6 +362,7 @@ const dayLabels = [
         return;
       }
       const fb = fig.getBoundingClientRect();
+      // measured below, so the text goes in first
       tip.textContent = chosen.el.dataset.tip!;
       openTip(chosen.el.dataset.tip!, x - fb.left - tip.offsetWidth / 2, r.top - fb.top - tip.offsetHeight - 12);
     };
@@ -396,8 +393,11 @@ const dayLabels = [
           moved = true;
         return;
       }
+      // every rect is read before anything is written, so a move does not force a second layout
       const box = svg.getBoundingClientRect(),
         vb = svg.viewBox.baseVal;
+      const fb = fig.getBoundingClientRect();
+      const over = cellAt(e);
       const p = gridPoint(
         ((e.clientX - box.left) / box.width) * vb.width,
         ((e.clientY - box.top) / box.height) * vb.height,
@@ -405,10 +405,12 @@ const dayLabels = [
       spot.col = p.col;
       spot.row = p.row;
       spot.target = 1;
-      hover = cellAt(e);
-      show();
+      // only a new day changes the readout; the same day just needs the spotlight redrawn
+      if (over !== hover) {
+        hover = over;
+        show();
+      } else raf ||= requestAnimationFrame(frame);
       const text = hover?.el.dataset.tip;
-      const fb = fig.getBoundingClientRect();
       if (!text) {
         tip.style.opacity = '0';
         return;
