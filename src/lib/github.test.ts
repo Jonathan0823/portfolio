@@ -8,6 +8,7 @@ import {
   dayTooltip,
   loadGithubStats,
   parseGithubResponse,
+  streaks,
   type GithubStats,
 } from './github';
 
@@ -99,6 +100,54 @@ describe('loadGithubStats', () => {
     expect(await loadGithubStats({ token: 't', snapshot, fetchFn: okFetch({ data: {} }), warn: vi.fn() })).toBe(
       snapshot,
     );
+  });
+});
+
+describe('streak beyond one year', () => {
+  const day = (date: string, count: number) => ({ date, count });
+  // every day from `from` to `to`, with contributions only after `lastIdle`
+  const body = (from: string, to: string, lastIdle: string) => {
+    const contributionDays = [];
+    for (const d = new Date(from); d <= new Date(to); d.setUTCDate(d.getUTCDate() + 1)) {
+      const date = d.toISOString().slice(0, 10);
+      contributionDays.push({ date, contributionCount: date > lastIdle ? 1 : 0 });
+    }
+    return {
+      data: {
+        user: {
+          repositories: { totalCount: 1 },
+          contributionsCollection: { contributionCalendar: { totalContributions: 0, weeks: [{ contributionDays }] } },
+        },
+      },
+    };
+  };
+
+  it('finds the longest and the trailing run', () => {
+    expect(streaks([day('2026-01-01', 1), day('2026-01-02', 1), day('2026-01-03', 0), day('2026-01-04', 2)])).toEqual({
+      longest: 2,
+      current: 1,
+    });
+  });
+
+  it('keeps fetching earlier years until the streak breaks', async () => {
+    const lastIdle = '2024-05-20';
+    const bodies = [
+      body('2025-06-01', '2026-06-01', lastIdle),
+      body('2024-06-01', '2025-06-01', lastIdle),
+      body('2023-06-01', '2024-06-01', lastIdle),
+    ];
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify(bodies.shift())));
+    const stats = await loadGithubStats({
+      token: 't',
+      snapshot,
+      fetchFn,
+      warn: vi.fn(),
+      now: new Date('2026-06-01T00:00:00Z'),
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+    // 2024-05-21 to 2026-06-01, counting the shared boundary days once
+    expect(stats.streak).toBe(742);
+    expect(stats.currentStreak).toBe(742);
   });
 });
 
