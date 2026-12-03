@@ -7,6 +7,7 @@ const dayList = z.array(z.object({ date: z.string(), count: z.number().int().non
 
 const githubStatsSchema = z.object({
   publicRepos: z.number().int().nonnegative(),
+  streak: z.number().int().nonnegative().optional(),
   calendar: z.object({
     total: z.number().int().nonnegative(),
     weeks: z.array(z.object({ days: dayList })),
@@ -63,6 +64,19 @@ const QUERY = `query($login: String!, $from: DateTime!, $to: DateTime!) {
   }
 }`;
 
+export function longestStreak(days: readonly { date: string; count: number }[]): number {
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
+  let run = 0;
+  let best = 0;
+  for (const d of sorted) {
+    run = d.count > 0 ? run + 1 : 0;
+    if (run > best) best = run;
+  }
+  return best;
+}
+
+const MAX_EXTRA_YEARS = 10;
+
 export type LoadOptions = {
   token: string | undefined;
   snapshot: GithubStats;
@@ -78,22 +92,50 @@ export async function loadGithubStats(opts: LoadOptions): Promise<GithubStats> {
     return snapshot;
   }
   try {
-    const from = new Date(now);
-    from.setUTCFullYear(from.getUTCFullYear() - 1);
-    const res = await fetchFn('https://api.github.com/graphql', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'User-Agent': 'portfolio-build',
-      },
-      body: JSON.stringify({
-        query: QUERY,
-        variables: { login: GITHUB_LOGIN, from: from.toISOString(), to: now.toISOString() },
-      }),
-    });
-    if (!res.ok) throw new Error(`GitHub API responded ${res.status}`);
-    return parseGithubResponse(await res.json());
+    const fetchWindow = async (from: Date, to: Date) => {
+      const res = await fetchFn('https://api.github.com/graphql', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'User-Agent': 'portfolio-build',
+        },
+        body: JSON.stringify({
+          query: QUERY,
+          variables: { login: GITHUB_LOGIN, from: from.toISOString(), to: to.toISOString() },
+        }),
+      });
+      if (!res.ok) throw new Error(`GitHub API responded ${res.status}`);
+      return parseGithubResponse(await res.json());
+    };
+    const yearBefore = (d: Date) => {
+      const out = new Date(d);
+      out.setUTCFullYear(out.getUTCFullYear() - 1);
+      return out;
+    };
+
+    let windowStart = yearBefore(now);
+    const stats = await fetchWindow(windowStart, now);
+
+    // GitHub caps a query at one year. If the streak runs to the edge of the
+    // window, keep fetching earlier years until it breaks.
+    const byDate = new Map<string, number>();
+    const addDays = (s: GithubStats) =>
+      s.calendar.weeks.forEach((w) => w.days.forEach((d) => byDate.set(d.date, d.count)));
+    addDays(stats);
+    const earliest = (s: GithubStats) =>
+      s.calendar.weeks.flatMap((w) => w.days).sort((a, b) => a.date.localeCompare(b.date))[0];
+    let edge = earliest(stats);
+    for (let i = 0; i < MAX_EXTRA_YEARS && edge && edge.count > 0; i++) {
+      const older = await fetchWindow(yearBefore(windowStart), windowStart);
+      const first = earliest(older);
+      if (!first || first.date >= edge.date) break;
+      addDays(older);
+      windowStart = yearBefore(windowStart);
+      edge = first;
+    }
+    const all = [...byDate].map(([date, count]) => ({ date, count }));
+    return { ...stats, streak: longestStreak(all) };
   } catch (err) {
     warn(
       `[github] live fetch failed (${err instanceof Error ? err.message : 'unknown'}); using the committed snapshot.`,

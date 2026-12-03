@@ -8,6 +8,7 @@ import {
   dayTooltip,
   loadGithubStats,
   parseGithubResponse,
+  longestStreak,
   type GithubStats,
 } from './github';
 
@@ -99,6 +100,56 @@ describe('loadGithubStats', () => {
     expect(await loadGithubStats({ token: 't', snapshot, fetchFn: okFetch({ data: {} }), warn: vi.fn() })).toBe(
       snapshot,
     );
+  });
+});
+
+describe('streak beyond one year', () => {
+  const day = (date: string, count: number) => ({ date, count });
+  const body = (days: [string, number][]) => ({
+    data: {
+      user: {
+        repositories: { totalCount: 1 },
+        contributionsCollection: {
+          contributionCalendar: {
+            totalContributions: 0,
+            weeks: [{ contributionDays: days.map(([date, contributionCount]) => ({ date, contributionCount })) }],
+          },
+        },
+      },
+    },
+  });
+
+  it('finds the longest run', () => {
+    expect(
+      longestStreak([day('2026-01-01', 1), day('2026-01-02', 0), day('2026-01-03', 1), day('2026-01-04', 2)]),
+    ).toBe(2);
+  });
+
+  it('keeps fetching earlier years until the streak breaks', async () => {
+    const bodies = [
+      body([
+        ['2026-01-01', 1],
+        ['2026-01-02', 1],
+      ]),
+      body([
+        ['2025-01-01', 1],
+        ['2025-01-02', 1],
+      ]),
+      body([
+        ['2024-01-01', 0],
+        ['2024-01-02', 1],
+      ]),
+    ];
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify(bodies.shift())));
+    const stats = await loadGithubStats({
+      token: 't',
+      snapshot,
+      fetchFn,
+      warn: vi.fn(),
+      now: new Date('2026-06-01T00:00:00Z'),
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+    expect(stats.streak).toBe(5);
   });
 });
 
