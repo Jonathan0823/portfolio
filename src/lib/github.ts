@@ -8,6 +8,7 @@ const dayList = z.array(z.object({ date: z.string(), count: z.number().int().non
 const githubStatsSchema = z.object({
   publicRepos: z.number().int().nonnegative(),
   streak: z.number().int().nonnegative().optional(),
+  currentStreak: z.number().int().nonnegative().optional(),
   calendar: z.object({
     total: z.number().int().nonnegative(),
     weeks: z.array(z.object({ days: dayList })),
@@ -64,15 +65,15 @@ const QUERY = `query($login: String!, $from: DateTime!, $to: DateTime!) {
   }
 }`;
 
-export function longestStreak(days: readonly { date: string; count: number }[]): number {
+export function streaks(days: readonly { date: string; count: number }[]): { longest: number; current: number } {
   const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
   let run = 0;
-  let best = 0;
+  let longest = 0;
   for (const d of sorted) {
     run = d.count > 0 ? run + 1 : 0;
-    if (run > best) best = run;
+    if (run > longest) longest = run;
   }
-  return best;
+  return { longest, current: run };
 }
 
 const MAX_EXTRA_YEARS = 10;
@@ -135,7 +136,8 @@ export async function loadGithubStats(opts: LoadOptions): Promise<GithubStats> {
       edge = first;
     }
     const all = [...byDate].map(([date, count]) => ({ date, count }));
-    return { ...stats, streak: longestStreak(all) };
+    const { longest, current } = streaks(all);
+    return { ...stats, streak: longest, currentStreak: current };
   } catch (err) {
     warn(
       `[github] live fetch failed (${err instanceof Error ? err.message : 'unknown'}); using the committed snapshot.`,
