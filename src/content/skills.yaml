@@ -9,6 +9,8 @@
     - { name: Rust, icon: rust }
 - group: Backend
   items:
+    - { name: Gin, icon: gin }
+    - { name: FastAPI, icon: fastapi }
     - { name: NestJS, icon: nestjs }
     - { name: Express, icon: express }
     - { name: WebSocket, art: websocket }
