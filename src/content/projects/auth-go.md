@@ -15,7 +15,7 @@ visual:
   src: '/diagrams/auth-go.svg'
 ---
 
-A standalone authentication service in Go. I run it next to my other projects instead of writing login again for each one.
+An authentication service in Go. It’s the base template for my Go projects that need user login.
 
 ## How it works
 
