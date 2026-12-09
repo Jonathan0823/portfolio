@@ -189,6 +189,10 @@ export function clawdLandSquash(t: number): { sx: number; sy: number } {
   return { sx: 1 + LAND_SQUASH * e - stretch * 0.5, sy: 1 - LAND_SQUASH * e + stretch };
 }
 
+/** Clawd's hop from where he lands to his spot on the name: seconds, and px high */
+const CLAWD_HOME_HOP_S = 0.4;
+const CLAWD_HOME_HOP_PX = 34;
+
 /** seeing stars for this long after the landing, before the panic */
 export const DIZZY_S = 0.5;
 
@@ -301,7 +305,9 @@ export function stepLand(a: Actor, c: FallCtx): Look {
   }
   if (a.t > LAND_S) {
     a.t = 0;
-    a.mode = pi ? 'caught' : 'dizzy';
+    // Clawd shakes off the landing and hops straight down to his spot on the second line; Pi rides his head first
+    if (pi) a.mode = 'caught';
+    else startHop(a, a.home, CLAWD_HOME_HOP_S, CLAWD_HOME_HOP_PX, 'home', c.w);
   } else if (!pi) look.pin = clawdLandSquash(a.t);
   return look;
 }

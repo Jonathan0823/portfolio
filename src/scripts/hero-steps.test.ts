@@ -29,12 +29,18 @@ describe('fall steppers', () => {
     expect(a.fall.droplet).not.toBeNull();
   });
 
-  it('Clawd goes from land to dizzy to panic', () => {
+  it('Clawd hops straight home after landing', () => {
     const a = actor();
     a.mode = 'land';
     a.t = LAND_S + 0.01;
     stepLand(a, fall);
-    expect(a.mode).toBe('dizzy');
+    expect(a.mode).toBe('hop');
+    expect(a.then).toBe('home');
+    expect(a.at).toBe(a.home);
+  });
+
+  it('dizzy still hands over to panic', () => {
+    const a = actor();
     a.t = DIZZY_S + 0.01;
     stepDizzy(a);
     expect(a.mode).toBe('panic');

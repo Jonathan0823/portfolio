@@ -1,6 +1,5 @@
 // The hero's mascot intro. Once the hero has settled, Clawd slides out of the lava, hangs from it a moment and lets go,
-// landing on the headline with a thud that knocks "Hi, I'm" crooked. He sees stars and panics, then hops letter to letter
-// shoving each one straight, and Pi drops from the lava onto his head. Clawd catches him, Pi hops down onto the name and
+// landing on the headline with a thud, and hops down to his spot on the second line. Pi drops from the lava onto his head. Clawd catches him, Pi hops down onto the name and
 // both stay there, idling. A click makes one jump; holding the pointer charges a blast that throws them off the name and
 // back.
 // The headline is drawn letter by letter on a canvas while the letters are crooked (each where the browser put it),
@@ -94,9 +93,8 @@ function play(hero: HeroField | null): () => void {
   const sizeOf = (a: Actor) => ({ w: a.sprite.width * unit, h: a.sprite.height * unit });
   /** Pi falls onto Clawd's head: where its feet land */
   const landY = (a: Actor) => (a === pi ? clawd.y - sizeOf(clawd).h - clawd.lift : a.landing.top);
-  /** Pi waits until Clawd has straightened everything and is heading home */
-  const startWhen = (a: Actor) =>
-    a === clawd || (clawd.queue.length > 0 && clawd.next >= clawd.queue.length && clawd.then === 'home');
+  /** Pi starts out of the lava as Clawd lands: its ooze and hang outlast his hop home, so he is there to catch it */
+  const startWhen = (a: Actor) => a === clawd || clawd.mode === 'land' || clawd.then === 'home';
   const pair = createPairIdle(clawd, pi, spots, unit);
   const lastLine = lines[lines.length - 1];
   const lastLineTop = (x: number) =>

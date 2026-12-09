@@ -23,13 +23,13 @@ const stage = () => {
 };
 
 describe('reactToLanding', () => {
-  it('Clawd landing knocks his line, freezes for 70ms and starts the shake after the freeze', () => {
+  it('Clawd landing freezes for 70ms and kicks up dust, but never knocks the name or shakes it', () => {
     const s = stage();
     reactToLanding(s, s.clawd, 1000);
-    expect(s.clawd.queue.length).toBeGreaterThan(0);
+    expect(s.clawd.queue).toEqual([]);
     expect(s.hitStop.step(1000 + HIT_STOP_CLAWD_MS - 1, 0.016)).toBe(0);
     expect(s.hitStop.step(1000 + HIT_STOP_CLAWD_MS, 0.016)).toBe(0.016);
-    expect(s.shake.start).toHaveBeenCalledWith(1000 + HIT_STOP_CLAWD_MS);
+    expect(s.shake.start).not.toHaveBeenCalled();
     expect(s.effects.dust).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), 6, 1000);
   });
 
