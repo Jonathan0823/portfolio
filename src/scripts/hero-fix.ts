@@ -4,7 +4,7 @@ import type { Actor } from './hero-actor';
 import { startHop } from './hero-hop';
 import { newLook, type Look } from './hero-look';
 
-export const PANIC_S = 1.1;
+export const PANIC_S = 0.82;
 const SWEEP_HZ = 6;
 const SWEEP_RAMP_S = 0.25;
 const SWEEP_OVERSHOOT = 40;
@@ -14,13 +14,13 @@ const LEG_S = 0.06;
 
 const FIRST_SCALE = 1.25;
 const LAST_SCALE = 0.75;
-const HOP_S = 0.16;
-const PUSH_S = 0.11;
-const DWELL_S = 0.045;
+const HOP_S = 0.12;
+const PUSH_S = 0.08;
+const DWELL_S = 0.034;
 export const FIX_HOP_PX = 18;
 
-const PROUD_BOB_S = 0.2;
-export const PROUD_S = 0.4;
+const PROUD_BOB_S = 0.15;
+export const PROUD_S = 0.3;
 const PROUD_LIFT_PX = 10;
 
 export function fixScale(i: number, n: number): number {
