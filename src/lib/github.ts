@@ -118,8 +118,6 @@ export async function loadGithubStats(opts: LoadOptions): Promise<GithubStats> {
     let windowStart = yearBefore(now);
     const stats = await fetchWindow(windowStart, now);
 
-    // GitHub caps a query at one year. If the streak runs to the edge of the
-    // window, keep fetching earlier years until it breaks.
     const byDate = new Map<string, number>();
     const addDays = (s: GithubStats) =>
       s.calendar.weeks.forEach((w) => w.days.forEach((d) => byDate.set(d.date, d.count)));

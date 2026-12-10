@@ -2,17 +2,13 @@ import { FEEDBACK_CELL } from './cursor-math';
 
 export interface Overlay {
   ctx: CanvasRenderingContext2D;
-  /** the grid cell the anchor point sits in; changes when `place` moves the overlay */
   cx: number;
   cy: number;
-  /** fills grid cell (gx, gy), `w` cells wide */
   plot(gx: number, gy: number, color: string, w?: number): void;
-  /** re-centres on a point, snapped to the page-wide feedback grid so every cell lines up with the click cell */
   place(x: number, y: number): void;
   remove(): void;
 }
 
-/** A square pixel-art canvas of `size` px centred on (x, y), above the page and below the pointer. */
 export function createOverlay(x: number, y: number, size: number): Overlay {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const canvas = document.createElement('canvas');

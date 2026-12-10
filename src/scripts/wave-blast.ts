@@ -1,4 +1,3 @@
-// The Wave's input for a charged blast: as the front crosses a visible surface, each column it reaches is shoved into the lava.
 import { SHOCKWAVE_EVENT, type ShockwaveDetail } from './cursor-math';
 import { hitWave } from './surface-wave';
 import { planBlast, type BlastHit } from './wave-impact';
@@ -7,11 +6,9 @@ import type { MountWaveInput } from './surface-waves';
 
 interface Plan {
   hits: BlastHit[];
-  /** the first hit not yet applied */
   next: number;
 }
 
-/** the blast input for these fields */
 export const blastInput =
   (fields: HeroField[]): MountWaveInput =>
   (wake) => {
@@ -26,7 +23,6 @@ export const blastInput =
       plans.clear();
       for (const field of fields) {
         const rect = field.rect();
-        // a surface wholly off screen has nothing the front can reach
         if (rect.bottom < 0 || rect.top > innerHeight) continue;
         const f = field.field();
         const hits = planBlast(

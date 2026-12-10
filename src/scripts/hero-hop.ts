@@ -1,4 +1,3 @@
-// The hop of a mascot from one letter to another.
 import type { Actor, Then } from './hero-actor';
 import type { Letter } from './hero-headline';
 import { LANDING_SQUASH, squash } from './letter-spring';
@@ -6,7 +5,6 @@ import { newLook, type Look } from './hero-look';
 
 const smooth = (p: number) => p * p * (3 - 2 * p);
 
-/** starts a hop of dur seconds, h px high, onto letter to; w is the mascot's width in px */
 export function startHop(a: Actor, to: Letter, dur: number, h: number, then: Then, w: number): void {
   a.mode = 'hop';
   a.t = 0;
@@ -15,7 +13,6 @@ export function startHop(a: Actor, to: Letter, dur: number, h: number, then: The
   a.at = to;
 }
 
-/** crouch, stretch in the air, land; on landing it starts shoving the letter, or goes idle where it came down */
 export function stepHop(a: Actor, rand: () => number): Look {
   const p = Math.min(1, a.t / a.hop.dur);
   const e = smooth(p);
@@ -33,7 +30,6 @@ export function stepHop(a: Actor, rand: () => number): Look {
     a.sx = 1.18;
     a.sy = 0.84;
     if (a.then === 'fix') {
-      // lands on the letter: it squashes under his weight, and he starts to shove it straight
       squash(a.queue[a.next], LANDING_SQUASH);
       a.mode = 'push';
     } else {

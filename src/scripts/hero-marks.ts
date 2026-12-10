@@ -1,4 +1,3 @@
-// The little marks drawn over a mascot's head in the hero show: the red "!" of a panic and the stars a hard landing leaves.
 const RED = '#E5484D';
 const GOLD = '#FFC43C';
 const STARS = 3;
@@ -7,7 +6,6 @@ const STAR_SQUASH = 6;
 const STAR_RAD_PER_S = 9;
 const PANIC_FLASH_S = 0.14;
 
-/** three stars circling above a head centred at cx, whose top is at y, t seconds into being dizzy */
 export function drawDizzyStars(ctx: CanvasRenderingContext2D, cx: number, y: number, t: number): void {
   ctx.fillStyle = GOLD;
   for (let i = 0; i < STARS; i++) {
@@ -19,7 +17,6 @@ export function drawDizzyStars(ctx: CanvasRenderingContext2D, cx: number, y: num
   }
 }
 
-/** a flashing red "!" above a head centred at cx, whose top is at y, t seconds into the panic */
 export function drawPanicMark(ctx: CanvasRenderingContext2D, cx: number, y: number, t: number): void {
   if (Math.floor(t / PANIC_FLASH_S) % 2 !== 0) return;
   const bx = Math.round(cx - 3);

@@ -15,7 +15,6 @@ import {
   stepSpring,
 } from './letter-spring';
 
-/** a hard knock to the right, as the landing gives the letter it lands on */
 const K = { tr: 0.25, tdy: -4, vr: 4, vdy: -200 };
 
 const run = (s: ReturnType<typeof newSpring>, seconds: number) => {
@@ -63,7 +62,6 @@ describe('letter spring', () => {
   });
 });
 
-/** the largest swing of a value over seconds, and how many times it crosses zero */
 const trace = (s: ReturnType<typeof newSpring>, read: () => number, seconds: number) => {
   let crossings = 0;
   let prev = read();

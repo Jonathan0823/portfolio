@@ -1,23 +1,15 @@
 import { easeFactor } from './timing';
 
-/** How far from a magnet's edge, in px, the pointer starts raising its ring. */
 export const MAGNET_ZONE = 72;
 
-/**
- * The ring that rises around a magnet, in half-cell units.
- * It grows from a point at the pointer as a disc, hollows once grown, opens gaps once hollow, and spins;
- * leaving runs that backwards and crossfades (mix) back to nothing.
- */
 export interface Ring {
   active: boolean;
   collapsed: boolean;
-  /** 0 = nothing is drawn, 1 = the ring is fully showing */
   mix: number;
   x: number;
   y: number;
   outer: number;
   inner: number;
-  /** share of each quarter arc left open, 0..1 */
   gap: number;
   spin: number;
 }
@@ -44,11 +36,9 @@ export function ringHollow(r: Ring): number {
   return Math.min(1, r.inner / Math.max(1, r.outer - 1));
 }
 
-/** Advance one frame toward `goal` (a magnet's ring), or, with no goal, fold back into `blob`. */
 export function stepRing(r: Ring, goal: RingShape | null, blob: BlobDisc, scale: number): void {
   if (!r.active) {
     if (!goal) return;
-    // start exactly where the blob is, so the hand-off is invisible
     Object.assign(r, { active: true, collapsed: false, x: blob.x, y: blob.y, outer: blob.radius, inner: 0, gap: 0 });
   }
   const g = goal ?? { x: blob.x, y: blob.y, outer: blob.radius, inner: 0, gap: 0 };
@@ -76,11 +66,6 @@ export function stepRing(r: Ring, goal: RingShape | null, blob: BlobDisc, scale:
 
 const ARC = Math.PI / 2;
 
-/**
- * Heat value (0..1) of the half-cell at (dx, dy) from the ring's centre, or null when empty.
- * A solid disc is hot in the middle; as it hollows it becomes arcs
- * with cooler ends and a hot pulse at angle `pulse` travelling round.
- */
 export function ringValue(r: Ring, dx: number, dy: number, pulse: number): number | null {
   const d = Math.hypot(dx, dy);
   if (d > r.outer + 0.35 || d < r.inner - 0.35) return null;

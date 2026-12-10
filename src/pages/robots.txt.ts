@@ -1,6 +1,5 @@
 import type { APIRoute } from 'astro';
 
-// search engines and AI answers may use the site; AI training crawlers may not (see contentsignals.org)
 const RULES = [
   'User-agent: *',
   'Allow: /',

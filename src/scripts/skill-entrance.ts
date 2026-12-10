@@ -8,12 +8,6 @@ const PIXEL_STAGGER_MS = 380;
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
-/**
- * When a Skills row scrolls into view, every lit pixel of its icons flies in on one canvas,
- * cooling through the heat palette to ink, then the static SVGs take over.
- * Rows are only hidden once JS runs, so without JS or with reduced motion the icons just show.
- * `onReady` fires when a row's icons have landed.
- */
 export function mountSkillEntrance(rows: Iterable<HTMLElement>, onReady?: (row: HTMLElement) => void): void {
   if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;
   const io = new IntersectionObserver(

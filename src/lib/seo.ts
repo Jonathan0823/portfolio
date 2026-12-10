@@ -25,7 +25,6 @@ export function canonicalUrl(site: string, pathname: string): string {
   return new URL(pathname, site).href;
 }
 
-/** one identifier for the person, so each block points at the same one */
 function personId(site: string) {
   return canonicalUrl(site, '/#person');
 }
@@ -41,7 +40,6 @@ export function websiteJsonLd(site: string) {
   };
 }
 
-/** who the site is about: the facts search engines use to tie the site to the person */
 function person(site: string) {
   return {
     '@type': 'Person',

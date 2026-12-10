@@ -3,47 +3,31 @@ import { FEEDBACK_CELL, chargeAt, clampLevel, moteRadius } from './cursor-math';
 import { createOverlay } from './pixel-overlay';
 import type { PixelPointer } from './pixel-pointer';
 
-/** half-size in cells of the canvas the motes and halo live on */
 const REACH_CELLS = 18;
 const MOTES = 10;
-/** the scatter on cancel, ms */
 const DEFLATE_MS = 150;
 
 export interface ChargeResult {
-  /** ms the button was held */
   held: number;
-  /** 0..1 at the moment of release; 0 when cancelled */
   charge: number;
-  /** a text selection began or the pointer left the window: the release must do nothing */
   cancelled: boolean;
 }
 
 export interface Charger {
-  /** ends the charge; a tap (held under TAP_MS) comes back with charge 0, which fires a plain shockwave */
   release(): ChargeResult;
-  /** deflate the pointer and scatter the motes; the eventual release does nothing */
   cancel(): void;
-  /** drop everything this instant */
   dispose(): void;
 }
 
 interface Mote {
-  /** which way it comes in from, relative to the pointer */
   angle: number;
-  /** 0 = just spawned, 1 = arrived */
   progress: number;
   speed: number;
   seen: boolean;
-  /** last drawn offset from the pointer in cells, so a cancel can scatter from where it was */
   ox: number;
   oy: number;
 }
 
-/**
- * Hold-to-charge, drawn around the pointer: it grows and heats through the palette, motes are pulled in,
- * and at full charge it jitters and pulses. `at` reads the live pointer every frame, so moving while held
- * drags the whole charge along: motes are stored relative to the pointer and trail in toward wherever it is now.
- */
 export function startCharge(pointer: PixelPointer, at: () => { x: number; y: number }): Charger {
   const start = performance.now();
   const size = REACH_CELLS * 2 * FEEDBACK_CELL;
@@ -87,7 +71,6 @@ export function startCharge(pointer: PixelPointer, at: () => { x: number; y: num
     if (state === 'live') {
       charge = chargeAt(now - start);
       if (charge >= 1 && now - jitterAt > 45) {
-        // whole-pixel jitter every few frames reads as a shudder, not a blur
         jitterAt = now;
         jitterX = Math.round(hash(now, 1, 21) * 2 - 1);
         jitterY = Math.round(hash(now, 2, 21) * 2 - 1);
@@ -113,7 +96,6 @@ export function startCharge(pointer: PixelPointer, at: () => { x: number; y: num
           );
         }
         if (charge >= 1) {
-          // maxed: a dotted one-cell halo pulses in and out around the pointer
           const centre = pointer.haloOffset();
           const pulse = Math.sin((now - start) / 90) * 0.5 + 0.5;
           const radius = 6 + Math.round(pulse);
@@ -128,7 +110,6 @@ export function startCharge(pointer: PixelPointer, at: () => { x: number; y: num
     } else if (state === 'deflate') {
       const u = Math.min(1, (now - cancelAt) / DEFLATE_MS);
       pointer.setCharge(cancelFrom * (1 - u));
-      // motes scatter outward from where they were, and fade
       ctx.globalAlpha = 1 - u;
       for (const m of motes) {
         if (!m.seen) continue;
@@ -152,7 +133,6 @@ export function startCharge(pointer: PixelPointer, at: () => { x: number; y: num
       const held = now - start;
       const cancelled = state !== 'live';
       const result: ChargeResult = { held, charge: cancelled ? 0 : chargeAt(held), cancelled };
-      // a charged pointer snaps back to normal size with the pop overshoot
       if (!cancelled && result.charge > 0) pointer.pop();
       end();
       return result;

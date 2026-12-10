@@ -1,15 +1,10 @@
-// The hero show's sparks: bursts and dust where a mascot lands, glints where a letter is put straight, the ring that
-// closes in while a blast charges, and the shockwave that leaves when it is let go. Drawn as square pixels in the lava's colours.
-
 const HOT = ['#FFC43C', '#FF7A28', '#E5484D'];
 const PIXEL = 5;
 const SPARK_S = 0.5;
 const WAVE_S = 0.45;
-/** dust slides sideways and fades over this long, and glints fly out and fade over this long (seconds) */
 const DUST_S = 0.45;
 const GLINT_S = 0.2;
 const DUST = ['#CFC6B8', '#B8AFA2', '#D9D0BF'];
-/** a glint's four pixels fly out in these directions, this far (px), starting this far above the letter */
 const GLINT_DIRECTIONS = [
   [-1, -0.6],
   [1, -0.6],
@@ -50,18 +45,12 @@ interface Wave {
 }
 
 export interface Sparks {
-  /** n sparks thrown up from a point */
   burst(x: number, y: number, n: number, now: number): void;
-  /** n puffs of dust sliding out sideways, to both sides, from a point */
   dust(x: number, y: number, n: number, now: number): void;
-  /** four pixels of light flashing outward from a point, where a letter has been put straight */
   glint(x: number, y: number, now: number): void;
-  /** the shockwave and the sparks thrown out in every direction by a blast */
   blast(x: number, y: number, charge: number, now: number): void;
   draw(ctx: CanvasRenderingContext2D, now: number): void;
-  /** the ring that closes in on the pointer while charging */
   drawCharge(ctx: CanvasRenderingContext2D, x: number, y: number, charge: number, now: number): void;
-  /** anything still to draw, so the show cannot rest */
   busy(): boolean;
 }
 
@@ -154,7 +143,6 @@ export function createSparks(): Sparks {
         }
         ctx.globalAlpha = 1 - p;
         ctx.fillStyle = s.c;
-        // quick at first, then slowing to a stop
         ctx.fillRect(snap(s.x + s.dir * s.travel * (1 - (1 - p) * (1 - p))), snap(s.y), PIXEL, PIXEL);
       }
       for (let i = glints.length - 1; i >= 0; i--) {

@@ -33,7 +33,6 @@
   --color-line-soft: #ededed;
   --color-square: #c8c8c8;
   --color-accent: #e5484d;
-  /* the accent for small text, dark enough to read on paper */
   --color-accent-ink: #c9343a;
   --color-paper: #ffffff;
 
@@ -45,13 +44,11 @@
   --color-pixel-mist: #f4f1ff;
 }
 
-/* selected text takes the lava's deep indigo, white on it about 8:1 */
 ::selection {
   background: var(--color-pixel-indigo);
   color: var(--color-paper);
 }
 
-/* the hold-to-charge hint (hold-hint.ts): three pixels filling one by one */
 .hold-hint {
   display: flex;
   align-items: center;
@@ -92,7 +89,6 @@
   }
 }
 
-/* pops in around its own centre: it is placed with `translate`, which `scale` does not stretch */
 .hold-hint-praise {
   animation: hold-praise 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
@@ -106,7 +102,6 @@
   transition: background-color 0.4s;
 }
 
-/* the pixel pointer is drawn (set on <html> while it is mounted): the native cursor goes, except where text needs its caret */
 html.has-pixel-pointer,
 html.has-pixel-pointer * {
   cursor: none !important;
@@ -115,13 +110,11 @@ html.has-pixel-pointer :is(input, textarea, select, [contenteditable]) {
   cursor: auto !important;
 }
 
-/* touch has the hero's contact links stacked at any width */
 @media not all and (hover: hover) and (pointer: fine) {
   .hero-links {
     flex-direction: column;
   }
 }
-/* pixel icon before a button's label; its heat colour shows on hover and focus */
 .btn-with-icon {
   display: inline-flex;
   align-items: center;
@@ -134,20 +127,15 @@ html.has-pixel-pointer :is(input, textarea, select, [contenteditable]) {
 [data-pixel-btn]:is(:hover, :focus-visible) .btn-icon {
   color: var(--heat);
 }
-/* the nav's white links sit on these fields' lava, drawn in a canvas a contrast checker cannot read; on its own it measures
-   them against the white page and fails them. An image background (transparent, so nothing shows) tells it the background
-   is an image to judge by eye. The band under the links is kept to the lava's darkest layer (field-edges.ts NAV_BAND), about 8:1 */
 :is([data-pixel-field='hero'], [data-pixel-field='strip']) {
   background-image: linear-gradient(transparent, transparent);
 }
-/* a nav item the pointer has filled (nav-magnet.ts): the word turns white as the fill arrives */
 [data-nav-magnet][data-held] {
   color: var(--color-paper);
   background: transparent;
   text-shadow: 0 1px 3px rgb(30 27 75 / 0.9);
   transition: color 120ms 60ms;
 }
-/* the mobile menu: the panel unrolls in steps, the links follow one by one, and it fades on the way out */
 @media (prefers-reduced-motion: no-preference) {
   [data-menu]::details-content {
     opacity: 0;
@@ -209,7 +197,6 @@ html[data-cover] [data-intro-rise] {
   }
 }
 
-/* sections that are far offscreen skip layout and paint, which makes every scroll-time layout cheaper; Projects stays out because its fixed preview would be positioned against it, and #github keeps its tooltip unclipped */
 #education,
 #experience,
 #skills {

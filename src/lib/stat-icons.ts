@@ -1,6 +1,5 @@
 import { HEAT_PALETTE } from './palette';
 
-/** Pixel icons for the stats row. Each frame is rows of palette keys; '.' is empty. Frames alternate to animate. */
 const COLORS: Record<string, string> = {
   r: HEAT_PALETTE[3],
   o: HEAT_PALETTE[4],
@@ -13,12 +12,10 @@ export interface StatIconArt {
   width: number;
   height: number;
   frames: readonly (readonly string[])[];
-  /** seconds for one loop through the frames */
   loop: number;
 }
 
 export const STAT_ICONS = {
-  // a streak: a flame whose tip leans left, then right
   fire: {
     loop: 0.9,
     frames: [
@@ -56,7 +53,6 @@ export const STAT_ICONS = {
       ],
     ],
   },
-  // the busiest day: a bolt that flashes
   bolt: {
     loop: 1.2,
     frames: [
@@ -92,7 +88,6 @@ export const STAT_ICONS = {
       ],
     ],
   },
-  // years of writing code: a prompt with a blinking cursor
   prompt: {
     loop: 1.1,
     frames: [
@@ -104,7 +99,6 @@ export const STAT_ICONS = {
 
 export type StatIconName = keyof typeof STAT_ICONS;
 
-/** The icon's size in cells and each frame as a list of filled cells with their colour. */
 export function statIcon(name: StatIconName): StatIconArt & { cells: { x: number; y: number; fill: string }[][] } {
   const { frames, loop } = STAT_ICONS[name];
   const width = frames[0][0].length,

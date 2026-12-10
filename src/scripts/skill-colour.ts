@@ -1,16 +1,11 @@
-// Skills colour discovery. The brand colour of each icon wipes in left to right (see .skill-hot in Skills.astro).
-// Fine pointer: a sweep once a row has entered, then colour spreading from the pointer.
-// Touch: the viewport's centre line acts as the pointer, and a tap lights a tile for good.
 import { FINE_POINTER_QUERY, prefersReducedMotion } from './motion';
 import { HEAT_PALETTE, hash } from './pixel-math';
 
 const STEPS = 6;
 const RADIUS_PX = 180;
-/** the touch band's half-width, as a share of the viewport height */
 const BAND = 0.3;
 const SWEEP_STAGGER_MS = 60;
 const SWEEP_HOLD_MS = 600;
-/** matches the transition on .skill-hot */
 const WIPE_MS = 320;
 
 const BURST_CELL = 4;
@@ -18,13 +13,11 @@ const BURST_COUNT = 12;
 const BURST_STEP_MS = 60;
 const BURST_STEPS = 5;
 
-/** How much of a tile is coloured at `distance`: 1 at the centre, 0 past `radius`, in `steps` pixel steps. */
 export function revealFraction(distance: number, radius: number, steps: number): number {
   if (distance >= radius) return 0;
   return Math.ceil((1 - Math.max(0, distance) / radius) * steps) / steps;
 }
 
-/** The clip-path that shows the left `fraction` of the colour layer; '' hands control back to the stylesheet. */
 export function insetClip(fraction: number): string {
   if (fraction <= 0) return '';
   const right = (1 - Math.min(1, fraction)) * 100;
@@ -38,23 +31,19 @@ export interface Box {
   height: number;
 }
 
-/** A tile under the pointer is fully coloured; the others fade with the distance to their centre. */
 export function pointerFraction(x: number, y: number, box: Box, radius = RADIUS_PX, steps = STEPS): number {
   if (x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height) return 1;
   const distance = Math.hypot(x - (box.left + box.width / 2), y - (box.top + box.height / 2));
   return revealFraction(distance, radius, steps);
 }
 
-/** Touch: colour peaks where a tile's centre crosses the middle of the viewport. */
 export function bandFraction(centreY: number, viewportHeight: number, steps = STEPS): number {
   return revealFraction(Math.abs(centreY - viewportHeight / 2), viewportHeight * BAND, steps);
 }
 
 export interface SweepSchedule {
-  /** per-tile transition delays: the colour runs in left to right, then drains right to left */
   fill: number[];
   drain: number[];
-  /** when the drain starts, and when the whole sweep is over */
   drainAt: number;
   endAt: number;
 }
@@ -75,20 +64,17 @@ export function sweepSchedule(
   };
 }
 
-/** Where burst cell `i` of `count` sits at `step`, in cells from the tile's centre: rings that move outward. */
 export function burstCell(i: number, count: number, step: number): { dx: number; dy: number } {
   const angle = ((i + hash(i, count) * 0.6) / count) * Math.PI * 2;
   const radius = 3 + step * 3;
   return { dx: Math.round(Math.cos(angle) * radius), dy: Math.round(Math.sin(angle) * radius) };
 }
 
-/** A tile whose row has not played its entrance yet stays ink: colour only wipes in once the icons have landed. */
 export function isWaiting(tile: { closest(selector: string): unknown }): boolean {
   return tile.closest('.skill-wait') !== null;
 }
 
 export interface SkillColour {
-  /** colour a row's tiles once, as its entrance ends; only on a fine pointer */
   sweep(row: HTMLElement): void;
   stop(): void;
 }
@@ -114,7 +100,6 @@ export function mountSkillColour(section: HTMLElement): SkillColour {
   const reduced = prefersReducedMotion();
   const tiles = [...section.querySelectorAll<HTMLElement>('.skill-tile')];
   const hotOf = (tile: HTMLElement) => tile.querySelector<SVGGElement>('.skill-hot')!;
-  // tiles a sweep is animating: the painters leave them alone
   const sweeping = new WeakSet<HTMLElement>();
   const swept = new WeakSet<HTMLElement>();
   const timers = new Set<number>();
@@ -123,7 +108,6 @@ export function mountSkillColour(section: HTMLElement): SkillColour {
   const paint = (fractionOf: (tile: HTMLElement, box: DOMRect) => number) => {
     for (const tile of tiles) {
       if (sweeping.has(tile) || isWaiting(tile)) continue;
-      // a lit tile is held by the stylesheet
       const fraction = tile.hasAttribute('data-lit') ? 0 : fractionOf(tile, tile.getBoundingClientRect());
       hotOf(tile).style.clipPath = insetClip(fraction);
     }
@@ -135,7 +119,6 @@ export function mountSkillColour(section: HTMLElement): SkillColour {
     queue = rafThrottle(() =>
       paint((tile, box) => {
         if (!pointer) return 0;
-        // the cursor magnet's lock is a full colour too
         return tile.hasAttribute('data-magnet-on') ? 1 : pointerFraction(pointer.x, pointer.y, box);
       }),
     );
@@ -199,7 +182,6 @@ export function mountSkillColour(section: HTMLElement): SkillColour {
     sweep(row) {
       if (reduced) return;
       if (!fine) {
-        // touch: the row has just landed. Wipe each tile in, staggered, up to what the band wants now, then hand over
         const rowTiles = [...row.querySelectorAll<HTMLElement>('.skill-tile')];
         const plan = sweepSchedule(rowTiles.length);
         rowTiles.forEach((tile, i) => {
@@ -267,10 +249,6 @@ interface Burst {
   start: number;
 }
 
-/**
- * A ring of heat-palette cells flies out of a tapped tile. Bursts draw on their own overlay per row:
- * the entrance clears the whole row canvas every frame, as the bursts do theirs.
- */
 function createBursts() {
   const bursts = new Set<Burst>();
   const overlays = new Map<HTMLCanvasElement, HTMLCanvasElement>();

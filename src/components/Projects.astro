@@ -112,20 +112,17 @@ const how = (sections: { label: string; text: string }[]) =>
 <script>
   import '@/scripts/project-peek';
 
-  // the details start collapsed; the animation is switched on after that, or every one of them would play a 450 ms layout transition on load
   requestAnimationFrame(() =>
     requestAnimationFrame(() =>
       document.querySelectorAll<HTMLElement>('[data-detail]').forEach((d) => d.setAttribute('data-animate', '')),
     ),
   );
 
-  // the whole summary is the open/close control on every device; links and selected text keep their own behaviour
   document.querySelectorAll<HTMLElement>('[data-project]').forEach((project) => {
     const summary = project.querySelector<HTMLElement>('[data-summary]');
     const detail = project.querySelector<HTMLElement>('[data-detail]');
     const slot = project.querySelector<HTMLElement>('[data-toggle-slot]');
     if (!summary || !detail || !slot) return;
-    // the toggle is made from script, so without JS the details just stay visible
     const button = document.createElement('button');
     button.type = 'button';
     button.className =

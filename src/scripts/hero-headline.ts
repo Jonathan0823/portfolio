@@ -1,5 +1,3 @@
-// The hero headline as separate letters: where the browser put each one and where its ink starts, so mascots can stand
-// on them and a canvas can draw them in the very same place.
 import { newSpring, type Spring } from './letter-spring';
 
 export interface Glyph {
@@ -10,34 +8,26 @@ export interface Glyph {
   fs: number;
   font: string;
   color: string;
-  /** the line it is on, from 0 at the top */
   line: number;
-  /** y of the top of its ink */
   top: number;
-  /** y of the bottom of its ink (below the baseline for a descender) */
   bottom: number;
 }
 export type Letter = Glyph & Spring;
 
 export interface Headline {
   letters: Letter[];
-  /** the letters of each line, left to right */
   lines: Letter[][];
 }
 
-/** the lowest alpha counted as ink */
 const INK = 100;
 
-/** y of the first row of ink in an RGBA bitmap w pixels wide whose first row is at y0 (both in css px), or null */
 export function inkTop(rgba: Uint8ClampedArray, w: number, y0: number, dpr: number): number | null {
   for (let py = 0; py < rgba.length / 4 / w; py++)
     for (let px = 0; px < w; px++) if (rgba[(py * w + px) * 4 + 3] > INK) return y0 + py / dpr;
   return null;
 }
 
-/** numbers each letter's line by its baseline (within 8px is the same line) and returns the lines, left to right */
 export function groupLines(letters: Letter[]): Letter[][] {
-  // sorted by baseline, a letter starts a new line when it sits more than 8px below the previous letter
   const sorted = [...letters].sort((a, b) => a.baseline - b.baseline);
   let line = -1;
   let prev = -Infinity;
@@ -49,14 +39,12 @@ export function groupLines(letters: Letter[]): Letter[][] {
   return Array.from({ length: line + 1 }, (_, i) => letters.filter((l) => l.line === i).sort((a, b) => a.x - b.x));
 }
 
-/** y of the last row of ink in an RGBA bitmap w pixels wide whose first row is at y0 (both in css px), or null */
 export function inkBottom(rgba: Uint8ClampedArray, w: number, y0: number, dpr: number): number | null {
   for (let py = rgba.length / 4 / w - 1; py >= 0; py--)
     for (let px = 0; px < w; px++) if (rgba[(py * w + px) * 4 + 3] > INK) return y0 + (py + 1) / dpr;
   return null;
 }
 
-/** measures the headline's letters relative to `origin`; the screen-reader-only text is left out */
 export function measureHeadline(h1: HTMLElement, origin: DOMRect, dpr: number): Headline {
   const raster = document.createElement('canvas');
   raster.width = Math.round(origin.width * dpr);
@@ -96,7 +84,6 @@ export function measureHeadline(h1: HTMLElement, origin: DOMRect, dpr: number): 
     }
   }
   const lines = groupLines(letters);
-  // each letter drawn alone, so a neighbour's descender is not mistaken for its top
   for (const l of letters) {
     ctx.clearRect(0, 0, origin.width, origin.height);
     ctx.font = l.font;

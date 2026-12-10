@@ -14,10 +14,8 @@ export function decayFactor(perFrame: number, scale: number): number {
   return Math.pow(perFrame, scale);
 }
 
-/** how often the page is hit-tested while it scrolls under a still pointer */
 export const SCROLL_HIT_MS = 100;
 
-/** fn at once, then at most once every ms; the last ask inside a window still runs, at its end */
 export function throttle(fn: () => void, ms: number): { (): void; cancel(): void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let again = false;

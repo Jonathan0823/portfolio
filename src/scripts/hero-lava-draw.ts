@@ -1,6 +1,3 @@
-// The lava a mascot drags with it in the hero show, drawn as square cells in the lava's colours: the neck it hangs from
-// as it slides out, the trail behind it as it falls, and the bead that pinches off when it lets go; and drawActor, which
-// draws one whole mascot with that lava and its marks.
 import { DROPLET_S, type Droplet } from './hero-fall';
 import type { Actor } from './hero-actor';
 import type { Look } from './hero-look';
@@ -10,7 +7,6 @@ import type { Pose } from './mascot-motion';
 
 const HOT = ['#FFC43C', '#FF7A28', '#E5484D'];
 
-/** a neck of lava from the surface (lavaY) down to the top of a body (topY), in the column of x, the body's middle */
 export function drawNeck(ctx: CanvasRenderingContext2D, x: number, lavaY: number, topY: number, cell: number): void {
   const gx = Math.round((x - cell / 2) / cell) * cell;
   ctx.fillStyle = HOT[2];
@@ -23,7 +19,6 @@ export function drawNeck(ctx: CanvasRenderingContext2D, x: number, lavaY: number
   ctx.globalAlpha = 1;
 }
 
-/** three fading cells of lava streaming up from the head of a falling body */
 export function drawTrail(ctx: CanvasRenderingContext2D, x: number, topY: number, cell: number): void {
   const gx = Math.round((x - cell / 2) / cell) * cell;
   for (let i = 1; i <= 3; i++) {
@@ -34,7 +29,6 @@ export function drawTrail(ctx: CanvasRenderingContext2D, x: number, topY: number
   ctx.globalAlpha = 1;
 }
 
-/** the pinched-off bead, two cells that fade as it falls */
 export function drawDroplet(ctx: CanvasRenderingContext2D, x: number, d: Droplet, cell: number): void {
   const gx = Math.round((x - cell / 2) / cell) * cell;
   for (let i = 0; i < 2; i++) {
@@ -46,23 +40,18 @@ export function drawDroplet(ctx: CanvasRenderingContext2D, x: number, d: Droplet
 }
 
 export interface ActorStage {
-  /** the mascot's size, px, and the size of a half cell */
   w: number;
   h: number;
   unit: number;
   cell: number;
-  /** the size of the stage, px */
   stageW: number;
   stageH: number;
   view: View;
-  /** it is dizzy now or was a moment ago, so its stars are still drawn on the frame the mode changes */
   dizzy: boolean;
 }
 
-/** one pose, reused so that drawing allocates nothing */
 const pose: Pose = { P: 0, F: 0, sx: 1, sy: 1, tilt: 0, leg: 0 };
 
-/** a mascot with the lava it drags along and the marks over its head; coming out of the lava only what is below it shows */
 export function drawActor(ctx: CanvasRenderingContext2D, a: Actor, look: Look, s: ActorStage): void {
   const cx = a.x + s.w / 2;
   if (look.neck) drawNeck(ctx, cx, a.lavaY, a.y - s.h, s.cell);

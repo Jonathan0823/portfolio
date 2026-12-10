@@ -17,15 +17,11 @@ import type { HeroField } from './hero-field';
 
 const GLYPH_ROWS = 28;
 const SHIMMER_INTERVAL_MS = 50;
-/** how long a tapped logo stands before it leaves, where no pointer ever does */
 const LOGO_AFTER_TOUCH_MS = 6000;
 const DESKTOP = { rightMargin: 96, minTop: 64, gap: 40 };
 const COMPACT = { rightMargin: 20, minTop: 60, gap: 16 };
-/** how far the desktop logos shrink to stay beside the text, as a share of the field's cell */
 const MIN_CELL_SHARE = 0.6;
-/** the glyph beside the stacked links; at `hiddenWidth` and under it is not shown */
 const BESIDE = { minCell: 3, gap: 12, hiddenWidth: 340 };
-/** the tallest logo, which the layout beside the links makes room for while none is showing */
 const TALLEST_ROWS = Math.max(...Object.values(BITMAPS).map((bitmap) => bitmap.rows.length));
 
 interface Particle {
@@ -40,9 +36,7 @@ interface Particle {
   sourceIndex: number;
   fadeFromRow?: number;
   level?: number;
-  /** the glyph row the drop leaves the field at: a hot spout above it, else the field's bottom edge */
   lavaFrom?: number;
-  /** the glyph column of that spout; the drop drifts from it to its own column as it falls */
   lavaColumn?: number;
 }
 interface Source {
@@ -52,10 +46,9 @@ interface Source {
 }
 
 const SPILL_SPEED = 1.6;
-/** molten drops ooze off the field, fall under gravity with a glowing streak, splat, and cool into place bottom-up */
-const LAVA_GRAVITY = 150; // cells/s²
-const LAVA_OOZE = 0.14; // s hanging at the field before letting go
-const LAVA_COOL = 0.16; // s per heat level while cooling
+const LAVA_GRAVITY = 150;
+const LAVA_OOZE = 0.14;
+const LAVA_COOL = 0.16;
 
 export interface GlyphSpill {
   stop(): void;
@@ -74,7 +67,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     fallbackTime = 0,
     sizeKey = '';
   let onScreen = true;
-  /** false where the glyph belongs beside the links and has no room there */
   let hasRoom = true;
   let current: GlyphName | null = null;
   let layout: GlyphCanvasLayout;
@@ -95,7 +87,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
       const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        // screen-reader text takes no room, but its range would measure as if it did
         if (!node.textContent?.trim() || node.parentElement?.closest('.sr-only')) continue;
         range.selectNodeContents(node);
         right = Math.max(right, range.getBoundingClientRect().right - heroRect.left);
@@ -104,7 +95,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     return { right, top: Number.isFinite(top) ? top : 0, bottom };
   };
 
-  /** wherever the links are stacked, right of the pills under the email button */
   const layoutBesideLinks = (heroRect: DOMRect): GlyphCanvasLayout | null => {
     const pills = [...section.querySelectorAll<HTMLElement>('[data-hero-links] a[data-glyph-for]')]
       .slice(1)
@@ -123,7 +113,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     });
   };
 
-  /** beside the text, or above the headline where there is no room for that */
   const layoutByText = (heroRect: DOMRect): GlyphCanvasLayout => {
     const compact = isCompact();
     const text = measureText(heroRect, compact ? textBlocks.slice(0, 1) : textBlocks);
@@ -159,7 +148,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     const previous = layout;
     if (slot) cell = slot.width / GLYPH_COLUMNS;
     layout = slot ?? layoutByText(heroRect);
-    // the bitmap's height moves the grid beside the links: pixels on their way out stay where they are on screen
     if (previous && (previous.left !== layout.left || previous.width !== layout.width)) particles = [];
     else if (previous && previous.top !== layout.top) {
       const shift = (previous.top - layout.top) / cell;
@@ -172,7 +160,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     canvas.style.top = layout.top + 'px';
     canvas.style.width = layout.width + 'px';
     canvas.style.height = layout.height + 'px';
-    // no room beside the links: nothing shows, rather than a glyph over the text
     hasRoom = !beside || !!slot;
     canvas.classList.toggle('hidden', !hasRoom);
     const ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -208,7 +195,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     });
   };
 
-  /** whatever is standing dissolves; without motion it is gone at once */
   const fadeOut = (now: number) => {
     if (reduced) particles = [];
     for (const particle of particles) {
@@ -235,9 +221,7 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
       sources.map((s) => s.column),
       layout.rising,
     );
-    /** the grid column the bitmap's first column lands on */
     const bitmapLeft = Math.floor((GLYPH_COLUMNS - bitmap.rows[0].length * bitmap.scale) / 2);
-    // where the field's bottom edge sits over each glyph column, in glyph rows
     const field = hero.field();
     const ratio = fieldCell / cell;
     const lavaEdge = Array.from({ length: GLYPH_COLUMNS }, (_, i) => {
@@ -245,7 +229,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
         field.cellSize === fieldCell ? field.lowestRow[Math.floor(layout.left / fieldCell + i / ratio)] : -1;
       return fieldRow !== undefined && fieldRow >= 0 ? ((fieldRow + 1) * fieldCell - layout.top) / cell - 1 : -1;
     });
-    // spouts: the bottom of each orange/yellow run in the field, per glyph column, in glyph rows
     const fieldColumnOf = (i: number) => Math.floor(layout.left / fieldCell + i / ratio);
     const toGlyphRow = (fieldRow: number) => ((fieldRow + 1) * fieldCell - layout.top) / cell - 1;
     const spouts = Array.from({ length: GLYPH_COLUMNS }, (_, i) => {
@@ -259,7 +242,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
       }
       return found;
     });
-    /** the nearest hot spout above a pixel: its column and row, searching outward a few columns */
     const spoutFor = (column: number, row: number): [number, number] | null => {
       for (let reach = 0; reach <= 6; reach++) {
         for (const c of reach ? [column - reach, column + reach] : [column]) {
@@ -283,7 +265,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
           })(),
           sourceRow: source.row,
           startedAt: reduced ? now - 1e6 : now,
-          // the glyph fills from the bottom up, like a pouring mould
           delay:
             (pixel.row <= lavaEdge[pixel.column] ? 0 : 0.15 + (1 - pixel.row / layout.rows) * 0.6) +
             hash(pixel.column, pixel.row, 7) * 0.18,
@@ -322,7 +303,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
       if (!p.fadingOut) {
         if (elapsed < 0) return true;
         const from = Math.min(p.lavaFrom ?? -1, p.targetRow);
-        // under the field the pixel drips from the field's edge; inside it, it melts out where it is
         const span = p.targetRow - from;
         const fall = Math.max(0, elapsed - LAVA_OOZE);
         const drop = 0.5 * LAVA_GRAVITY * fall * fall;
@@ -334,7 +314,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
           heat = 5 - Math.floor(Math.max(0, elapsed - LAVA_OOZE) / LAVA_COOL);
           inMotion = heat >= 0;
         } else if (drop < span) {
-          // oozing out of the field, then falling with a streak that grows with speed
           p.row = from + (elapsed < LAVA_OOZE ? (elapsed / LAVA_OOZE) * 0.8 : 0.8 + drop);
           const t = Math.min(1, drop / span);
           p.column = (p.lavaColumn ?? p.targetColumn) + (p.targetColumn - (p.lavaColumn ?? p.targetColumn)) * t * t;
@@ -344,7 +323,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
           inMotion = true;
         } else {
           const landed = fall - fallTime;
-          // splat: a one-cell squash past the spot, then settle
           p.row = p.targetRow + (landed < 0.05 ? 1 : 0);
           heat = 5 - Math.floor(landed / LAVA_COOL);
           inMotion = heat >= 0;
@@ -352,7 +330,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
       } else if (elapsed > 0) {
         const progress = elapsed / 0.55;
         p.row = (p.fadeFromRow ?? p.row) + (fieldCell / cell) * 30 * progress * progress;
-        // on the way out it re-melts and runs off, glowing
         heat = 4 - Math.floor(progress * 3);
         streak = Math.min(3, Math.round(progress * 6));
         alpha = Math.max(0, 1 - progress * 1.6);
@@ -380,7 +357,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
       return true;
     });
     for (const d of draws) {
-      // a molten streak trails behind a falling drop, cooling toward its tail
       for (let k = 1; k <= d.streak; k++) {
         ctx.globalAlpha = d.alpha * (1 - k / (d.streak + 1));
         ctx.fillStyle = HEAT_PALETTE[Math.max(0, Math.min(5, d.level - k))];
@@ -416,7 +392,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     clearTimeout(returnTimer);
     returnTimer = 0;
   };
-  /** the logo dissolves and the hero's right side stands empty again */
   const dismiss = () => {
     hovered = null;
     current = null;
@@ -428,7 +403,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     returnTimer = 0;
     if (canRun()) returnTimer = window.setTimeout(dismiss, LOGO_AFTER_TOUCH_MS);
   };
-  /** a tapped logo leaves on its timer, which stopped while the hero was out of sight */
   const settleMode = () => {
     if (canRun() && hovered && !fineQuery.matches) armReturn();
   };
@@ -440,7 +414,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
     if (!fineQuery.matches) armReturn();
   };
   const hide = () => {
-    // a tapped logo leaves on its timer
     if (fineQuery.matches && hovered) dismiss();
   };
 
@@ -451,7 +424,6 @@ export function mountGlyphSpill(canvas: HTMLCanvasElement, hero: HeroField, redu
       resizeFrame = 0;
       const before = JSON.stringify(layout);
       layoutCanvas();
-      // a phone's collapsing address bar resizes the window without moving the glyph: no second pour
       if (current && JSON.stringify(layout) !== before) spill(current);
       else kick();
       settleMode();

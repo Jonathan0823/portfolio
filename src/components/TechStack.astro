@@ -8,7 +8,6 @@ interface Props {
 
 const { tags } = Astro.props;
 
-// a tag is a skill by name; failing that a simple-icons slug (a few tags are spelled differently there); failing that, text only
 const ALIASES: Record<string, string> = { 'c++': 'cplusplus', esp32: 'espressif', mcp: 'modelcontextprotocol' };
 const skills = (await getSkills()).flatMap((g) => g.data.items);
 

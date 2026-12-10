@@ -2,10 +2,6 @@
 import ContactLinks from './ContactLinks.astro';
 ---
 
-<!-- phones: the hero is as tall as its content, so the next section peeks in; md and up fill at least the screen,
-     and grow past it on short windows (a zoomed 1080p screen) rather than squash the lava.
-     With a mouse the lava is sized from the window (hero-field.ts sizes its cells to match), so zoom leaves it as it is,
-     and the name and spacing follow the window's height -->
 <section id="top" class="relative flex flex-col md:min-h-[max(100svh,800px)] md:pointer-fine:min-h-svh">
   <div
     data-pixel-field="hero"
@@ -68,7 +64,6 @@ import ContactLinks from './ContactLinks.astro';
   </p>
 </section>
 <style>
-  /* the words, then a pixel arrow in a square, inside the sentence */
   .story-text {
     display: inline-block;
     transition: translate 200ms steps(4, end);
@@ -86,7 +81,6 @@ import ContactLinks from './ContactLinks.astro';
     background: var(--color-pixel-indigo);
     color: var(--color-paper);
   }
-  /* night rises through the square in pixel steps */
   .story-box::before {
     content: '';
     position: absolute;
@@ -111,11 +105,9 @@ import ContactLinks from './ContactLinks.astro';
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    /* at rest: a double nudge now and then */
     .story-box svg {
       animation: story-nudge 2.4s step-end infinite;
     }
-    /* on hover and focus: the arrow leaves on the right and comes back from the left */
     .story-link:focus-visible svg {
       animation: story-run 600ms steps(8, end) infinite;
     }
