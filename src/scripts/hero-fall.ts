@@ -18,7 +18,7 @@ export const newFall = (): FallState => ({ hangY: 0, impact: 0, droplet: null, r
 
 export const OOZE_ACCEL = 1100;
 
-const HANG_S = 0.4;
+const HANG_S = 0.28;
 const WRIGGLE_DEG = 6;
 const WRIGGLE_HZ = 4;
 const LEG_FLICKER_S = 0.07;
@@ -52,8 +52,8 @@ export function hangLook(t: number, gentle: number): HangLook {
   };
 }
 
-export const FALL_GRAVITY = 900;
-const LET_GO_ACCEL = 600;
+export const FALL_GRAVITY = 1350;
+const LET_GO_ACCEL = 900;
 const RAMP_S = 0.12;
 export const LET_GO_SY = 0.95;
 const STRETCH_SPEED = 7000;
@@ -113,7 +113,7 @@ export function stepDroplet(d: Droplet, pull: number, dt: number): boolean {
   return d.age < DROPLET_S;
 }
 
-export const LAND_S = 0.4;
+export const LAND_S = 0.28;
 const REBOUND_PX_PER_SPEED = 0.036;
 const REBOUND_CAP_PX = 20;
 export const REBOUND_S = 0.18;
