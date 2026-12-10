@@ -62,7 +62,6 @@ function play(
 
 export const COVER_SELECTOR = 'canvas[data-px-cover]';
 
-/** Drop a cover left behind by a page restored from the back/forward cache. */
 export function clearCover(): void {
   document.querySelectorAll(COVER_SELECTOR).forEach((c) => c.remove());
   document.documentElement.classList.remove('px-covered');
@@ -71,7 +70,6 @@ export function clearCover(): void {
   } catch {}
 }
 
-/** Resolves once the page cover has fully dissolved: its class is gone and its canvas removed. */
 export function whenCoverGone(): Promise<void> {
   const root = document.documentElement;
   return new Promise((resolve) => {

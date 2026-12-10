@@ -15,7 +15,6 @@ let best = days[0];
 days.forEach((d) => {
   if (d.count > best.count) best = d;
 });
-// the snapshot has no multi-year numbers, so fall back to the visible window
 const visible = streaks(days);
 const streak = github.streak ?? visible.longest;
 const isCurrent = (github.currentStreak ?? visible.current) === streak;

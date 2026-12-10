@@ -75,19 +75,15 @@ export const milestoneSchema = z.object({
 export const skillSchema = z
   .object({
     name: copy,
-    /** simple-icons slug */
     icon: z
       .string()
       .regex(/^[a-z0-9]+$/, 'must be a simple-icons slug')
       .optional(),
-    /** letters for a pixel monogram, when there is no logo */
     mono: z
       .string()
       .regex(/^[A-Z]{1,3}$/, 'must be 1 to 3 capital letters')
       .optional(),
-    /** a hand-drawn mark from PIXEL_ART */
     art: z.enum(PIXEL_ART_NAMES).optional(),
-    /** drawn larger: the tools used most */
     primary: z.boolean().default(false),
   })
   .refine((s) => [s.icon, s.mono, s.art].filter(Boolean).length === 1, 'set exactly one of icon, mono or art');

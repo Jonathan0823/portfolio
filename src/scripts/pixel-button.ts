@@ -3,7 +3,6 @@ import { HEAT_PALETTE, hash } from './pixel-math';
 import { cellDelays, cellProgress, entrySide, type Side } from './pixel-wipe';
 import { REFERENCE_FRAME_MS, frameScale } from './timing';
 
-// the hero field's cell (pixel-math): 8px on narrow screens, 10px wide, so the fill has the same grain as the hero
 const cellSize = (width: number) => (width < 700 ? 8 : 10);
 const DURATION_MS = 300;
 const INK = '#111111';

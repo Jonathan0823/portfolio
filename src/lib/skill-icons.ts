@@ -3,11 +3,8 @@ import * as simpleIcons from 'simple-icons';
 import { PIXEL_ART } from './skill-art';
 import type { Skill } from './schemas';
 
-/** Every skill icon is drawn on a GRID×GRID pixel grid. */
 export const GRID = 24;
-/** Accent used when a brand colour is too dark to read against the ink base. */
 export const FALLBACK_COLOR = '#7c5cfa';
-/** Alpha cut-offs tried in turn: thin line-art logos fall apart at the first, so it steps down while that reconnects them. */
 const ALPHA_THRESHOLDS = [110, 70, 35];
 const RECONNECT_GAIN = 4;
 
@@ -22,7 +19,6 @@ function simpleIcon(slug: string): SimpleIcon {
   return icon;
 }
 
-// 5-row pixel font for monograms; widths vary so W reads as W
 const FONT: Record<string, readonly string[]> = {
   B: ['##.', '#.#', '##.', '#.#', '##.'],
   I: ['###', '.#.', '.#.', '.#.', '###'],
@@ -34,7 +30,6 @@ const FONT: Record<string, readonly string[]> = {
   W: ['#...#', '#...#', '#.#.#', '##.##', '#...#'],
 };
 
-/** Letters drawn as large as fit, centred, inside a 1px frame so they read as a tile. */
 export function monogram(text: string): boolean[] {
   const glyphs = [...text].map((ch) => {
     const g = FONT[ch];
@@ -61,7 +56,6 @@ export function monogram(text: string): boolean[] {
   return on;
 }
 
-/** Pixel art scaled up by a whole number and centred. Each cell holds its palette key, or '' when empty. */
 export function artCells(rows: readonly string[]): string[] {
   const h = rows.length,
     w = rows[0].length;
@@ -79,7 +73,6 @@ export function artCells(rows: readonly string[]): string[] {
   return out;
 }
 
-/** Number of 4-connected groups of lit cells. */
 export function countPieces(lit: readonly boolean[]): number {
   const seen = new Uint8Array(GRID * GRID);
   let pieces = 0;
@@ -101,10 +94,6 @@ export function countPieces(lit: readonly boolean[]): number {
   return pieces;
 }
 
-/**
- * A 24×24 SVG path rasterised onto the grid. Starts at a crisp cut-off and lowers it only while
- * that joins up RECONNECT_GAIN or more broken pieces, so thin strokes survive and solid logos stay sharp.
- */
 export function rasterize(path: string): boolean[] {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
   const px = new Resvg(svg, { fitTo: { mode: 'width', value: GRID } }).render().pixels;
@@ -121,7 +110,6 @@ export function rasterize(path: string): boolean[] {
   return lit;
 }
 
-/** Lit cells merged into horizontal runs, so a whole icon is one SVG path. */
 export function runsPath(lit: readonly boolean[], width = GRID): string {
   let d = '';
   for (let y = 0; y < lit.length / width; y++)
@@ -135,7 +123,6 @@ export function runsPath(lit: readonly boolean[], width = GRID): string {
   return d;
 }
 
-/** Lit cells packed 4 per hex digit, for the client-side entrance. */
 export function encodeBits(lit: readonly boolean[]): string {
   let hex = '';
   for (let i = 0; i < lit.length; i += 4)
@@ -156,11 +143,8 @@ function readable(hex: string): boolean {
 }
 
 export interface SkillIcon {
-  /** the whole icon in ink, as horizontal runs */
   base: string;
-  /** the colour layer revealed on hover: one path per colour */
   layers: { color: string; d: string }[];
-  /** lit cells, hex-packed */
   bits: string;
 }
 

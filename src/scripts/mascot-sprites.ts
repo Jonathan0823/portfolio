@@ -1,6 +1,3 @@
-// The footer mascots as pure data: Clawd (a quadrant-cell sprite, drawn 1 wide x 2 tall like a terminal cell) and Pi
-// (the skills grid's own pixel art). Everything is in half field cells, so one cell of Pi is exactly one field cell
-// and a sprite's feet land on the same grid the letters are made of. Rects are drawn back to front.
 import { PIXEL_ART } from '@/lib/skill-art';
 
 export interface Rect {
@@ -11,41 +8,30 @@ export interface Rect {
   color: string;
 }
 
-/** how a mascot moves: the character of its walk and hops, and how it breaks out of the lava */
 export interface Gait {
   walks: boolean;
-  /** half cells a hop may cover, and its cost against walking when planning a route */
   hopMin: number;
   hopMax: number;
   hopCost: number;
-  /** half cells a hop arcs above the straight line */
   lift: number;
-  /** frames (see FRAME_MS in mascot-motion) of the break-out from the lava, its extra arc and the side it bursts from */
   emergeFrames: number;
   emergeLift: number;
   kick: -1 | 1;
-  /** [sx, sy] squash crouching to hop and on landing */
   crouch: [number, number];
   landing: [number, number];
-  /** ms the mascot waits after a hop */
   rest: number;
 }
 
 export interface MascotSprite {
   name: 'clawd' | 'pi';
-  /** half cells */
   width: number;
   height: number;
   body: Rect[];
-  /** Clawd's two leg frames; Pi has none */
   legs: Rect[][];
-  /** drawn over the body, the lids that cover them while blinking, and the `> <` drawn on the lids */
   eyes: Rect[];
   lids: Rect[];
   squint: Rect[];
-  /** per half-cell column: the lowest height occupied above the feet, Infinity where the column is empty */
   low: number[];
-  /** columns whose lowest cell touches the feet line, grouped into pairs of neighbouring feet */
   feet: number[][];
   gait: Gait;
 }
@@ -59,9 +45,7 @@ const CLAWD_ROWS = [
 ];
 const CLAWD_COLOR = '#D97757';
 const CLAWD_EYE = '#111';
-/** the eyes are the two gaps in the second row */
 const EYE_COLUMNS = [5, 12];
-/** a blink's `>` and `<`: five half cells tall, pointing in at the two eyes' columns */
 const SQUINT = [
   [4, 1],
   [5, 2],
@@ -74,10 +58,8 @@ const SQUINT = [
   [12, 4],
   [13, 5],
 ];
-/** the alternate leg frame: four single-cell feet */
 const STEP_FEET = [5, 7, 10, 12];
 
-/** horizontal runs of one colour per row, each cell `colW` wide and `rowH` tall */
 function runs(rows: readonly string[], rowH: number, colW: number, colorOf: (ch: string) => string | null): Rect[] {
   const out: Rect[] = [];
   rows.forEach((row, r) => {
@@ -149,7 +131,6 @@ export const CLAWD: MascotSprite = {
   },
 };
 
-// Pi is the skills grid's 4x4 art; every art pixel is one field cell (two half cells)
 const piArt = PIXEL_ART.pi;
 const piLow = lowOf(piArt.rows, 2, 2);
 

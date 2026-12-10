@@ -1,8 +1,3 @@
-// Clawd and Pi on the footer wordmark. They stand on the letter tops, bob and blink, now and then one walks or hops along
-// the word (Pi hops away from loose heat), a tap makes one hop, and they burst out of the lava when the word rises and
-// sink with it when it goes. This is the thin painter: it reads where the word stands from footer-wordmark, steps the pure
-// models (mascot-spots / mascot-motion / mascot-particles) and draws them (mascot-draw) on a canvas layered over the
-// footer field. Reduced motion keeps them still on the letters while the word is up.
 import type { HeroField } from './hero-field';
 import { FOOT_BLEED } from './footer-tide';
 import { wordmarkRise, wordmarkStance, wordmarkWanted, type Stance } from './footer-wordmark';
@@ -43,61 +38,47 @@ import { CALM, type WaveUnder } from './surface-wave';
 import { BLAST_MIN_MS, chargeOf } from './hero-blast';
 import { mountHeroPointer } from './hero-pointer';
 
-/** the mascots rise once the word has formed this much of itself, so the letters are there to land on */
 const RISE_AT = 0.45;
-/** a frame longer than this (a background tab) counts as this long */
 const MAX_DT_MS = 100;
-/** how a mascot idles: a half-cell hop every so often, and Clawd's blink (ms between, ms long) */
 const BOB_EVERY = [2600, 4200] as const;
 const BOB_MS = 380;
 const BLINK_EVERY = [3000, 6000] as const;
 const BLINK_MS = 130;
-/** one of them moves this often (the first after FIRST_MOVE_MS), and a spark pops out of a gap this often */
 const MOVE_EVERY = [8000, 12000] as const;
 const FIRST_MOVE_MS = 3500;
 const SPARK_EVERY = [22000, 32000] as const;
 const FIRST_SPARK_MS = 9000;
-/** Pi looks for loose heat this often, within this many cells either side and rows above its feet */
 const LOOK_MS = 220;
 const HEAT_REACH = 3;
 const HEAT_ABOVE = 6;
-/** Pi hops at least this many half cells away from heat; a spark is checked for Pi's sake this long into its flight */
 const DODGE_MIN = 6;
 const SPARK_CHECK_MS = 350;
 const SPARK_NEAR = 6;
-/** Pi bursts out a beat after Clawd (ms) */
 const PI_DELAY = [200, 300] as const;
-/** a crest under a mascot this many rows high throws it up (a blast; a hover's ripples are lower) and gravity brings it down */
 const TOSS_LIFT = 2;
 const TOSS_SPEED = 45;
 const TOSS_PER_ROW = 6;
 const GRAVITY = 200;
-/** a hold on the footer: they quiver and squint from this charge, and a release after BLAST_MIN_MS throws them like a blast */
 const SQUINT_CHARGE = 0.35;
 const HELD_TOSS_SPEED = 38;
 const HELD_TOSS_PER_CHARGE = 26;
 const LAND_SQUASH_MS = 140;
 const TOSS_REST_MS = 1500;
-/** a tap this many px outside a mascot still counts */
 const TAP_SLOP = 6;
 
 interface Mascot {
   sprite: MascotSprite;
   presence: Presence;
-  /** where it bursts out onto, and where it stands now */
   home: Spot | null;
   at: Spot;
   travel: Travel | null;
   pose: Pose | null;
-  /** every place it can stand on the word */
   spots: Map<number, number>;
   bobDue: number;
   bobUntil: number;
   blinkDue: number;
   blinkUntil: number;
-  /** thrown up by a blast: half cells above where it stands and how fast it is rising, and the age of the throw (s) */
   air: { h: number; v: number; t: number } | null;
-  /** squashed from a landing until then */
   landUntil: number;
 }
 
@@ -119,17 +100,14 @@ const make = (sprite: MascotSprite): Mascot => ({
   landUntil: 0,
 });
 
-/** the footer's Wave under columns from..to; calm when there is none */
 export type Ride = (from: number, to: number) => WaveUnder;
 
-/** mounts the mascots on the footer field; they ride its wave as `ride` reports it. The returned function removes them */
 export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride = () => CALM): () => void {
   const host = foot.canvas.parentElement;
   if (!host) return () => {};
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   canvas.setAttribute('data-px', 'mascots');
-  // over the field's own canvas but, like it, under the page's content
   canvas.style.cssText = `position:absolute;left:0;bottom:0;width:100%;height:calc(100% + ${FOOT_BLEED}px);z-index:-1;pointer-events:none`;
   host.appendChild(canvas);
   const ctx = canvas.getContext('2d')!;
@@ -150,14 +128,12 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
   let last = 0;
   let raf = 0;
   let inViewport = false;
-  /** how far a hold on the footer has charged, 0..1 */
   let charge = 0;
   let view: View = { cell: 10, base: 0, wade: 0, height: 0 };
 
   const live = () => all.filter((m) => m.home);
   const ready = () => live().every((m) => m.presence.phase === 'up');
 
-  /** the word is laid out differently: find where each mascot can stand, and start them under the lava */
   const lay = (stance: Stance, columns: number) => {
     layoutKey = stance.shape;
     tops = topsOf(stance.ink, columns + 2);
@@ -165,7 +141,6 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
     gaps = spans.slice(0, -1).map((s, i) => (s.end + 1 + spans[i + 1].start) / 2);
     const centre = (i: number) => (spans[i] ? spans[i].start + spans[i].end + 1 : 0);
     for (const m of all) m.spots = standingSpots(m.sprite, tops, stance.x0, stance.x1);
-    // Clawd across the U's shoulders, Pi on the I beside it, or wherever each fits if the word is cut differently
     const cP = nearestSpot(clawd.spots, CLAWD, centre(2) - 1) ?? nearestSpot(clawd.spots, CLAWD, centre(1));
     const pP =
       nearestSpot(pi.spots, PI, centre(3) + 1, (P) => cP !== null && crowds(P, PI.width, cP, CLAWD.width)) ??
@@ -191,14 +166,12 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
       particles.push({ p, born: now }),
     );
 
-  /** the pose of a mascot standing on the word: at rest or mid-travel, lifted by its bob */
   const standingPose = (m: Mascot, now: number): Pose => {
     if (m.travel) return travelPose(m.sprite, m.travel, (P) => clearFloor(m.sprite, tops, P));
     const pose: Pose = { P: m.at.P, F: m.at.F, sx: 1, sy: 1, tilt: 0, leg: 0 };
     return now < m.bobUntil ? { ...pose, F: pose.F + 1 } : pose;
   };
 
-  /** steps one mascot's presence, and once it stands, its travel */
   const update = (m: Mascot, s: Stance, dt: number, now: number, want: boolean) => {
     const { sprite, home } = m;
     if (!home) return;
@@ -266,7 +239,6 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
     route(pi, (P) => (from < mid ? P > pi.at.P : P < pi.at.P) && Math.abs(P - pi.at.P) >= DODGE_MIN, 1);
   };
 
-  /** the idling of mascots standing on the word: bobbing, blinking, the odd walk or hop, and Pi minding the heat */
   const life = (s: Stance, now: number) => {
     for (const m of live()) {
       const bob = nextDue(now, m.bobDue, ...BOB_EVERY, Math.random);
@@ -315,14 +287,11 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
     }
   };
 
-  /** the water under a mascot: its pose is in half cells, the wave in field columns */
   const under = (m: Mascot): WaveUnder => (m.pose ? ride(m.pose.P / 2, (m.pose.P + m.sprite.width) / 2) : CALM);
-  /** where a mascot is drawn and tapped: its pose lifted and tipped by the crest under its feet */
   const shown = (m: Mascot, pose: Pose): Pose => {
     const w = under(m);
     const squash = performance.now() < m.landUntil;
     const sq: Partial<Pose> = squash ? { sx: 1.15, sy: 0.85 } : {};
-    // straining against the charge: the same quiver and squash as on the hero
     const strain = charge > 0 && !m.air && !m.travel ? charge : 0;
     if (strain) {
       sq.sx = 1 + 0.08 * strain;
@@ -367,7 +336,6 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
     ctx.clearRect(0, 0, w, h);
     for (const m of all) {
       if (!m.pose) continue;
-      // a crest under its feet lifts it and tips it along the slope
       drawMascot(ctx, m.sprite, shown(m, m.pose), view, m === clawd && eyesShut(now));
     }
     for (const { p, born } of particles) {
@@ -382,7 +350,6 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
     const dt = last ? Math.min(MAX_DT_MS, now - last) : 16;
     last = now;
     const stance = wordmarkStance(foot);
-    // only a new layout starts them over: the surface riding a row up or down (a blast) must not sink them
     if (stance.shape !== layoutKey) lay(stance, foot.field().columns);
     const held = hold?.heldMs(now) ?? null;
     charge = held === null ? 0 : chargeOf(held);
@@ -392,7 +359,6 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
     if (!reduced)
       for (const m of all) {
         toss(m, dt, now);
-        // a splash under one knocks it into a hop
         if (under(m).splash) hopInPlace(m);
       }
     draw(stance, now);
@@ -402,14 +368,12 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
     if (!raf && inViewport && !document.hidden) raf = requestAnimationFrame(frame);
   };
 
-  /** a hard crest throws a mascot up; it spins a little and falls back onto its letter, landing squashed */
   const toss = (m: Mascot, dt: number, now: number) => {
     if (m.presence.phase !== 'up') {
       m.air = null;
       return;
     }
     const lift = under(m).lift;
-    // one throw per blast: the crest outlasts a landing, so it must not catch them again
     if (!m.air && lift >= TOSS_LIFT && now > m.landUntil + TOSS_REST_MS) {
       launch(m, TOSS_SPEED + TOSS_PER_ROW * lift, lift * 2);
     }
@@ -425,11 +389,9 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
     }
   };
 
-  /** Clawd's eyes are shut for a blink, for the heat of coming out of the lava, while straining against a charge and while thrown */
   const eyesShut = (now: number) =>
     now < clawd.blinkUntil || charge > SQUINT_CHARGE || !!clawd.air || clawd.presence.phase === 'emerging';
 
-  /** thrown up at `speed` half cells a second, spinning, to fall back onto its letter */
   const launch = (m: Mascot, speed: number, h = 0) => {
     m.travel = null;
     m.air = { h, v: speed, t: 0 };
@@ -447,12 +409,10 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
     for (const m of all)
       if (m.pose && m.presence.phase === 'up' && hits(m.sprite, shown(m, m.pose), view, x, y, TAP_SLOP)) {
         hopInPlace(m);
-        // Clawd shuts his eyes for the jump
         if (m === clawd) clawd.blinkUntil = performance.now() + 380;
       }
   };
   window.addEventListener('pointerdown', onPointerDown, { passive: true });
-  // holding on the footer charges like the hero's: they strain and squint, and letting go throws them up to fall back
   const hold = reduced
     ? null
     : mountHeroPointer(document.getElementById('contact') ?? host, {
@@ -464,7 +424,6 @@ export function mountFooterMascots(foot: HeroField, reduced: boolean, ride: Ride
         },
       });
 
-  // nothing to animate (or to pay for) while the footer is off screen: they start again under the lava
   const io = new IntersectionObserver(
     ([entry]) => {
       inViewport = entry.isIntersecting;

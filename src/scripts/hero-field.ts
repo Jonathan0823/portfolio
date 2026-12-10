@@ -17,12 +17,10 @@ export interface HeroField {
 
 const SEED = 1.3;
 const STEP_MS = 50;
-/** the field redraws at 30 fps: its motion is slow (time advances by elapsed time, so its speed is unchanged), and a full-canvas repaint is the page's biggest cost */
 const MIN_FRAME_MS = 1000 / 30 - 2;
 const TIME_STEP = 0.02;
 const HEAT_DECAY = 0.965;
 const MAX_ELAPSED_MS = 200;
-/** the same overlap a solid square gets in paintCell */
 const SOLID_OVERLAP = 0.5;
 
 export function mountHeroField(
@@ -31,11 +29,8 @@ export function mountHeroField(
   options: {
     seed?: number;
     flipped?: boolean;
-    /** the outline for this frame; `motion` is false under reduced motion */
     shape?: (motion: boolean) => FieldShape;
-    /** px the canvas reaches past the host, behind the content; heat shows there */
     bleed?: number;
-    /** where the browser zooms, cells are sized to make this many columns */
     columns?: number;
   } = {},
 ): HeroField {
@@ -60,7 +55,6 @@ export function mountHeroField(
     raf = 0,
     dirty = true,
     visible = true;
-  /** cell indexes by colour, filled once a frame so each colour is drawn from its own list */
   let byBucket: Int32Array[] = [];
   let counts: number[] = [];
   const wants = () => visible && !document.hidden && (dirty || !reduced || field.hottest > 0.01);
@@ -82,7 +76,6 @@ export function mountHeroField(
     for (let k = 0; k < HEAT_PALETTE.length; k++) {
       ctx.fillStyle = HEAT_PALETTE[k];
       const list = byBucket[k];
-      // the solid squares of a colour go down as one path (one fill, not one per square); soft-edged ones are drawn singly
       ctx.globalAlpha = 1;
       ctx.beginPath();
       for (let n = 0; n < counts[k]; n++) {
@@ -152,7 +145,6 @@ export function mountHeroField(
     canvas,
     field: () => field,
     time: () => t,
-    // the host box, not the canvas: the bleed is not part of the field the cursor enters
     rect: () => host.getBoundingClientRect(),
     flipped,
     markDirty() {

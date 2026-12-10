@@ -3,14 +3,11 @@ import { getProjects } from '@/lib/content';
 import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL, NPM_URL } from '@/lib/profile';
 import { cvAvailable } from '@/lib/site-data';
 
-// https://llmstxt.org: a plain-text map of the site for language models and other agents.
-// Built from the same content the pages use, so it stays in step with the projects.
 export const GET: APIRoute = async ({ site }) => {
   const base = site!.href.replace(/\/$/, '');
   const url = (path: string) => new URL(path, base).href;
 
   const projects = (await getProjects()).map((p) => {
-    // the first line of a project's body is its one-line summary
     const summary = ((p as { body?: string }).body ?? '').split('\n').find((line) => line.trim()) ?? '';
     return `- [${p.data.name}](${p.data.repo}): ${summary.trim()}`;
   });

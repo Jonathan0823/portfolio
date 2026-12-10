@@ -10,7 +10,6 @@ const CANVAS_CELLS = CANVAS_SIZE / MAX_CELL;
 const visibleMagnets = () =>
   [...document.querySelectorAll<HTMLElement>('[data-cursor-magnet]')].filter((el) => el.offsetParent !== null);
 
-/** The nearest [data-cursor-magnet] whose edge is within MAGNET_ZONE of the pointer. */
 function nearestMagnet(x: number, y: number): { el: HTMLElement; rect: DOMRect } | null {
   let best: { el: HTMLElement; rect: DOMRect } | null = null,
     bestD = Infinity;
@@ -26,16 +25,10 @@ function nearestMagnet(x: number, y: number): { el: HTMLElement; rect: DOMRect }
 }
 
 export interface MagnetRing {
-  /** the pointer is at (x, y); `engaged` is false when it is outside the page or over something with its own cursor shape */
   update(x: number, y: number, engaged: boolean): void;
   destroy(): void;
 }
 
-/**
- * Near a logo the pointer is joined by a pixel ring drawn behind it, and the logo colours in. The pointer itself is
- * not pulled: the ring grows from the pointer, settles round the logo and folds back when the pointer leaves.
- * It lives on its own canvas behind the content, so text and logos stay readable above it.
- */
 export function mountMagnetRing(): MagnetRing {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const canvas = document.createElement('canvas');
@@ -72,7 +65,6 @@ export function mountMagnetRing(): MagnetRing {
     setMagnet(near?.el ?? null);
     clock += 0.12 * scale;
     const cell = window.innerWidth < 700 ? 8 : MAX_CELL;
-    // the ring draws at half-cell resolution so it reads round
     const sub = cell / 2;
     let goal: RingShape | null = null;
     if (near) {
@@ -90,11 +82,9 @@ export function mountMagnetRing(): MagnetRing {
         gap: 0.32,
       };
     }
-    // with no goal the ring folds back into a point at the pointer, so the hand-off back to nothing is invisible
     stepRing(ring, goal, { x: px / sub, y: py / sub, radius: 0.5 }, scale);
     ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     if (ring.active) {
-      // the canvas follows the ring, snapped to whole cells so the pixels stay on one grid
       const originX = Math.floor((ring.x * sub) / cell) - CANVAS_CELLS / 2,
         originY = Math.floor((ring.y * sub) / cell) - CANVAS_CELLS / 2;
       canvas.style.transform = `translate(${originX * cell}px,${originY * cell}px)`;

@@ -56,7 +56,6 @@ describe('standing spots', () => {
   });
 
   it('rejects a spot where the body would sit inside a taller letter', () => {
-    // the E's spine is as tall as its bars, so a sprite whose feet are on the notch of the G hangs into the G's wall
     const spots = standingSpots(CLAWD, tops, word.x0, word.x1);
     for (const [P] of spots) expect(clearFloor(CLAWD, tops, P)).toBeLessThanOrEqual(spots.get(P)!);
   });

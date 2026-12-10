@@ -22,7 +22,6 @@ const groupsWithBodies = await Promise.all(
 
 const noPeriod = (s: string) => s.replace(/\.$/, '');
 
-// a roadmap: one stop per month something happened in
 const sections = groupsWithBodies.map((g) => {
   const months = [...new Set(g.milestones.map((m) => m.data.date))].sort();
   return { ...g, rows: months.map((month) => ({ month, items: g.milestones.filter((m) => m.data.date === month) })) };
@@ -41,7 +40,6 @@ const navLinks = [
 <BaseLayout title={seo.title} description={seo.description} image={seo.ogPath} imageAlt={seo.imageAlt} {jsonLd}>
   <Nav links={navLinks} brandHref="/" />
   <main id="main" tabindex="-1" class="focus:outline-none">
-    <!-- the same pixel hero as the home page (the pour and the glyph spill), without the mascots -->
     <section id="top" data-mascots="off" class="relative flex flex-col">
       <div
         data-pixel-field="hero"

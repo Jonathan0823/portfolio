@@ -1,14 +1,8 @@
-// The pointer's heat on the nav: the item nearest the pointer fills from the bottom, in the lava's own cells. It sloshes
-// toward the side the pointer came from, and on the white bar (off the lava) it fills with ink instead, like the Contact button.
 import { easeFactor, frameScale } from './timing';
 
-/** how far from an item's box, in px, the pointer already holds it */
 const ZONE = 10;
-/** how far past an item's box the fill reaches */
 const PAD = 3;
-/** the canvas hangs this far below the nav so the fill is never cut */
 const BLEED = 24;
-/** the lava's purples: foam on the surface, the body, the deep layer; and the same three in ink */
 const LAVA = ['#B8A9FF', '#7C5CFA', '#4338CA'];
 const INK = ['#6B6B6B', '#2B2B2B', '#111111'];
 
@@ -23,7 +17,6 @@ export function distanceToBox(x: number, y: number, b: Box): number {
   return Math.hypot(Math.max(b.left - x, 0, x - b.left - b.width), Math.max(b.top - y, 0, y - b.top - b.height));
 }
 
-/** The index of the box nearest the pointer within the zone, or -1. */
 export function nearestBox(x: number, y: number, boxes: readonly Box[], zone = ZONE): number {
   let best = -1,
     bestDistance = zone;
@@ -37,7 +30,6 @@ export function nearestBox(x: number, y: number, boxes: readonly Box[], zone = Z
   return best;
 }
 
-/** The slosh a frame later. Taken in steps of one reference frame at most: one long step overshoots and grows. */
 export function stepSlosh(position: number, velocity: number, scale: number): { position: number; velocity: number } {
   const steps = Math.ceil(scale);
   for (let i = 0; i < steps; i++) {
@@ -49,7 +41,6 @@ export function stepSlosh(position: number, velocity: number, scale: number): { 
 }
 
 export interface NavMagnet {
-  /** the pointer is at (x, y); true while a nav item holds it */
   update(x: number, y: number, engaged: boolean): boolean;
   destroy(): void;
 }
@@ -60,7 +51,6 @@ export function mountNavMagnet(): NavMagnet {
   if (!host) return { update: () => false, destroy() {} };
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  // above the bar's background, under the words
   canvas.style.cssText = `position:absolute;left:0;top:0;width:100%;height:calc(100% + ${BLEED}px);pointer-events:none;z-index:-10`;
   host.appendChild(canvas);
   const ctx = canvas.getContext('2d')!;
@@ -71,13 +61,11 @@ export function mountNavMagnet(): NavMagnet {
   let target: HTMLElement | null = null,
     raf = 0,
     last = 0;
-  /** per item: how full it is, and the slosh of its surface (position and velocity) */
   const fill = items.map(() => 0),
     slosh = items.map(() => 0),
     vel = items.map(() => 0),
     worded = new Set<HTMLElement>();
 
-  /** the word turns white once the fill is behind it, and back as the fill drains */
   const setWord = (el: HTMLElement, on: boolean) => {
     if (on) {
       el.setAttribute('data-held', '');
@@ -100,11 +88,9 @@ export function mountNavMagnet(): NavMagnet {
       canvas.width = width;
       canvas.height = height;
     }
-    // cleared in backing pixels: the CSS height is fractional, and clearing by it leaves the last row half painted
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // the same cells the field is drawn in
     const size = window.innerWidth < 700 ? 8 : 10;
     const [foam, body, deep] = nav?.hasAttribute('data-on-field') ? LAVA : INK;
     const t = reduced ? 0 : now;
@@ -134,7 +120,6 @@ export function mountNavMagnet(): NavMagnet {
         const x = (c + 0.5) * size;
         if (x < left || x > right) continue;
         const along = (x - (left + right) / 2) / ((right - left) / 2);
-        // the surface tilts with the slosh and ripples slowly
         const lift =
           slosh[i] * along * size * 1.5 + Math.sin(x * 0.3 - t / 190) * size * 0.28 * Math.min(1, fill[i] * 3);
         const surface = surfaceBase - lift;
@@ -166,14 +151,12 @@ export function mountNavMagnet(): NavMagnet {
       const changed = next !== target;
       if (changed) {
         target = next;
-        // the surface sloshes toward the side the pointer came from
         if (next) {
           const r = next.getBoundingClientRect();
           vel[items.indexOf(next)] += (x < r.left + r.width / 2 ? -1 : 1) * 0.42;
         }
       }
       const idle = fill.every((f) => f === 0) && !slosh.some(Boolean);
-      // reduced motion draws once per change, not every frame
       if (!raf && (target || !idle) && (!reduced || changed)) raf = requestAnimationFrame(draw);
       return !!target;
     },

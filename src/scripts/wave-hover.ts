@@ -1,11 +1,8 @@
-// The Wave's input for a hovering mouse: the pointer just outside a surface presses it in, harder the faster it moves.
 import { pressWave } from './surface-wave';
 import { pointOnField, type MountWaveInput } from './surface-waves';
 
-/** the pointer's speed eases toward each move's speed this much, and fades by this per frame once moves stop */
 const SPEED_EASE = 0.35;
 const SPEED_FADE = 0.8;
-/** ms without a move before the speed starts fading; moves further apart than MOVE_GAP_MS give no speed */
 const STILL_MS = 60;
 const MOVE_GAP_MS = 100;
 

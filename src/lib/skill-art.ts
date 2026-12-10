@@ -1,16 +1,13 @@
-/** Hand-drawn pixel marks for skills that have no usable simple-icons logo. '.' is empty; every other char maps to a palette colour. */
 export interface PixelArt {
   rows: readonly string[];
   palette: Readonly<Record<string, string>>;
 }
 
 export const PIXEL_ART = {
-  // pi.dev mark, traced from the official logo
   pi: {
     rows: ['SSS.', 'B.S.', 'BB.Y', 'B..Y'],
     palette: { S: '#f09082', B: '#4d9abf', Y: '#f1be58' },
   },
-  // SQL Server mark, traced from the official logo
   sqlserver: {
     rows: [
       '....DDDDDDDD....',
@@ -36,7 +33,6 @@ export const PIXEL_ART = {
     ],
     palette: { D: '#1a69d4', L: '#3aa6ee', P: '#a9c9fd' },
   },
-  // WebSocket knot, without the outer ring, which leaves too few pixels for it
   websocket: {
     rows: [
       'GGGGGGGGG...........',
@@ -58,7 +54,6 @@ export const PIXEL_ART = {
     ],
     palette: { G: '#3d780a' },
   },
-  // Modbus hub emblem, without the wordmark
   modbus: {
     rows: [
       '....................',
@@ -84,7 +79,6 @@ export const PIXEL_ART = {
     ],
     palette: { O: '#f7941d', Y: '#fdc010', G: '#2e8b2e' },
   },
-  // Wi-Fi mark; the logo is black or white, so hover uses the accent
   wifi: {
     rows: [
       '............DDDDDD..',

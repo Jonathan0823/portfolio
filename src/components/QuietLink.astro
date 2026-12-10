@@ -1,7 +1,4 @@
 ---
-// The quiet link with an icon, used for GitHub, LinkedIn and the résumé wherever they appear (ContactLinks, Experience).
-// Padded on the sides and pulled back by the same amount, so the hover's dark fill clears the icon and the text but the
-// link still lines up with what is around it.
 import type { HTMLAttributes } from 'astro/types';
 import type { heatIcons } from '@/lib/heat-icons';
 import ButtonIcon from './ButtonIcon.astro';
@@ -11,7 +8,6 @@ type HeatIcon = ReturnType<typeof heatIcons>[keyof ReturnType<typeof heatIcons>]
 interface Props extends HTMLAttributes<'a'> {
   href: string;
   icon: HeatIcon;
-  /** sm beside a small pill, md beside a large one */
   size?: 'sm' | 'md';
 }
 const { href, icon, size = 'sm', class: extra, ...rest } = Astro.props;

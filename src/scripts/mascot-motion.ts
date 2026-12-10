@@ -1,6 +1,3 @@
-// How a footer mascot moves, as pure functions of time: breaking out of the lava onto the letters and sinking back
-// with them (the presence), and walking or hopping along the letter tops (the travel). Nothing here touches the DOM or
-// reads a clock: callers hand in elapsed ms and draw the pose that comes back. Units are half field cells (see mascot-spots).
 import type { MascotSprite } from './mascot-sprites';
 import type { Step } from './mascot-spots';
 
@@ -9,28 +6,22 @@ export interface Spot {
   F: number;
 }
 
-/** what a mascot looks like at one instant: where its feet are, squashed, tilted, and which leg frame */
 export interface Pose extends Spot {
   sx: number;
   sy: number;
-  /** degrees, about the bottom middle */
   tilt: number;
   leg: 0 | 1;
 }
 
-/** ms one step of an animation lasts (about 22 frames a second): the pacing the motion was tuned at */
 export const FRAME_MS = 46;
 const SINK_FRAMES = 14;
-/** half cells a mascot bursts from the side of its place, and how far a flailing walker shuffles */
 const KICK_DISTANCE = 7;
 const FLAIL = 1;
-/** a hop is at least this many and at most this many frames in the air, one per ~1.2 half cells travelled */
 const HOP_MIN_FRAMES = 8;
 const HOP_MAX_FRAMES = 16;
 const CROUCH_MS = 90;
 const LAND_MS = 110;
 const WALK_MS = 120;
-/** the sink turns Pi this far and lets it settle by this share of its height as it goes under */
 const SINK_TILT = -38;
 const SINK_SLUMP = 0.1;
 
@@ -39,23 +30,19 @@ const level: Pose = { P: 0, F: 0, sx: 1, sy: 1, tilt: 0, leg: 0 };
 
 export type Phase = 'under' | 'emerging' | 'up' | 'sinking';
 
-/** under the lava, bursting out, standing on its place, or going back under; `t` is ms into the phase (negative: waiting) */
 export interface Presence {
   phase: Phase;
   t: number;
-  /** where the current emerge or sink began, so a reversal carries on from where it was */
   from: Spot;
 }
 
 export const UNDER: Presence = { phase: 'under', t: 0, from: { P: 0, F: 0 } };
 export const UP: Presence = { phase: 'up', t: 0, from: { P: 0, F: 0 } };
 
-/** the floor (half cells) at which a sprite is wholly under the lava, whose surface stands `wade` rows over the base */
 export function sunkFloor(sprite: MascotSprite, wade: number): number {
   return Math.floor(2 * (wade + 1) - sprite.height) - 1;
 }
 
-/** lava thrown up as a mascot bursts out (as it leaves the surface, and again just after), and bubbles as it goes under */
 export const EMERGE_SPLASHES = [
   { at: 0, count: 5, height: 7, spread: 4 },
   { at: 2 * FRAME_MS, count: 4, height: 9, spread: 5 },
@@ -68,7 +55,6 @@ export const SINK_BUBBLES = [
 export const emergeMs = (sprite: MascotSprite) => sprite.gait.emergeFrames * FRAME_MS;
 export const sinkMs = () => SINK_FRAMES * FRAME_MS;
 
-/** the pose while bursting out (`u` 0..1): arcing up from `from` to `home`, flailing, and landing squashed */
 function emergePose(sprite: MascotSprite, from: Spot, home: Spot, u: number): Pose {
   const { emergeFrames: n, emergeLift } = sprite.gait;
   const walker = sprite.gait.walks;
@@ -89,7 +75,6 @@ function emergePose(sprite: MascotSprite, from: Spot, home: Spot, u: number): Po
   return pose;
 }
 
-/** the pose while sinking (`u` 0..1): flailing and slumping down to `sunk`, the letters' own pace */
 function sinkPose(sprite: MascotSprite, from: Spot, sunk: number, u: number): Pose {
   const frame = Math.floor(u * SINK_FRAMES);
   const walker = sprite.gait.walks;
@@ -102,7 +87,6 @@ function sinkPose(sprite: MascotSprite, from: Spot, sunk: number, u: number): Po
   };
 }
 
-/** where a mascot is drawn for this presence, or null while it is wholly under the lava (or not yet out) */
 export function presencePose(sprite: MascotSprite, p: Presence, home: Spot, sunk: number): Pose | null {
   if (p.phase === 'under' || p.t < 0) return null;
   if (p.phase === 'up') return { ...level, ...home };
@@ -110,11 +94,6 @@ export function presencePose(sprite: MascotSprite, p: Presence, home: Spot, sunk
   return sinkPose(sprite, p.from, sunk, Math.min(1, p.t / sinkMs()));
 }
 
-/**
- * Steers the presence toward the word being up (`want`): rising a mascot that is under or sinking, sinking one that is
- * up or rising. A reversal carries on from `current` (where it is drawn now), so nothing jumps; one fully under starts
- * from beside its place. `delay` holds a rising mascot back, so a pair do not burst out in step.
- */
 export function steer(
   sprite: MascotSprite,
   p: Presence,
@@ -135,7 +114,6 @@ export function steer(
   return { phase: 'sinking', t: 0, from: { P: current.P, F: current.F } };
 }
 
-/** the presence `dt` ms later: a finished emerge stands up, a finished sink goes under */
 export function advancePresence(sprite: MascotSprite, p: Presence, dt: number): Presence {
   if (p.phase === 'under' || p.phase === 'up') return p;
   const t = p.t + dt;
@@ -143,10 +121,8 @@ export function advancePresence(sprite: MascotSprite, p: Presence, dt: number): 
   return t >= sinkMs() ? { ...UNDER, from: p.from } : { ...p, t };
 }
 
-/** reduced motion: no burst and no sink, the mascot is on its place while the word is up and gone while it is down */
 export const staticPresence = (want: boolean): Presence => (want ? UP : UNDER);
 
-/** a walk or a string of hops under way, step `index` of `steps` having run `t` ms */
 export interface Travel {
   steps: Step[];
   origin: Spot;
@@ -161,13 +137,11 @@ const hopFrames = (from: number, to: number) =>
 
 const stepOrigin = (tr: Travel): Spot => (tr.index ? tr.steps[tr.index - 1] : tr.origin);
 
-/** ms one step takes: a walk is a beat, a hop crouches, flies, lands and the mascot rests a moment */
 export function stepMs(sprite: MascotSprite, from: Spot, step: Step): number {
   if (step.kind === 'walk') return WALK_MS;
   return CROUCH_MS + hopFrames(from.P, step.P) * FRAME_MS + LAND_MS + sprite.gait.rest;
 }
 
-/** the travel `dt` ms later, or null once its last step is done */
 export function advanceTravel(sprite: MascotSprite, tr: Travel, dt: number): Travel | null {
   let { index, t } = tr;
   t += dt;
@@ -181,10 +155,6 @@ export function advanceTravel(sprite: MascotSprite, tr: Travel, dt: number): Tra
   return index >= tr.steps.length ? null : { ...tr, index, t };
 }
 
-/**
- * The pose on this travel. `clearance(P)` is the lowest floor that keeps the sprite above the letters at `P`, so a hop
- * arcs over them rather than through them.
- */
 export function travelPose(sprite: MascotSprite, tr: Travel, clearance: (P: number) => number): Pose {
   const step = tr.steps[tr.index];
   const from = stepOrigin(tr);
@@ -207,13 +177,11 @@ export function travelPose(sprite: MascotSprite, tr: Travel, clearance: (P: numb
   return { ...level, P, F };
 }
 
-/** where a finished travel leaves the mascot */
 export const travelEnd = (tr: Travel): Spot => {
   const last = tr.steps[tr.steps.length - 1];
   return { P: last.P, F: last.F };
 };
 
-/** the idle clock: true once `now` passes `due`, with the next one drawn `lo`..`hi` ms on (call with due 0 to start it) */
 export function nextDue(
   now: number,
   due: number,

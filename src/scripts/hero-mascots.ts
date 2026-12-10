@@ -1,13 +1,3 @@
-// The hero's mascot intro. Once the hero has settled, Clawd slides out of the lava, hangs from it a moment and lets go,
-// landing on the headline with a thud that knocks "Hi, I'm" crooked. He sees stars and panics, then hops letter to letter
-// shoving each one straight, and Pi drops from the lava onto his head. Clawd catches him, Pi hops down onto the name and
-// both stay there, idling. A click makes one jump; holding the pointer charges a blast that throws them off the name and
-// back.
-// The headline is drawn letter by letter on a canvas while the letters are crooked (each where the browser put it),
-// and the real text comes back for good once they are straight: after that it is never touched.
-// This file only orchestrates: it wires the show to the page (the canvas, the loop, the pointer) and hands each frame to
-// the stepper of the mode an actor is in. What each beat does lives in hero-fall, hero-fix, hero-hop and hero-blast; the
-// weight of a landing in hero-impact and hero-landing; what it all looks like in the drawing modules.
 import type { HeroField } from './hero-field';
 import type { View } from './mascot-draw';
 import { spriteUnit } from './mascot-scale';
@@ -41,12 +31,9 @@ import { makeActor, stepIdle, type Actor, type IdleCtx } from './hero-actor';
 import { newLook, type Look } from './hero-look';
 import { middleLetter, perches, pickHomes } from './hero-perch';
 
-/** the show starts this long after the hero has settled */
 const START_DELAY_MS = 500;
-/** an idle show redraws this often: it has nothing fast to show */
 const IDLE_FRAME_MS = 32;
 
-/** Plays the intro once the hero has settled; the returned function ends it at once, leaving the real headline. */
 export function mountHeroMascots(hero: HeroField | null, settled: Promise<void>): () => void {
   let stop = () => {};
   let cancelled = false;
@@ -82,7 +69,6 @@ function play(hero: HeroField | null): () => void {
     hostTop + field.surface[Math.min(field.columns - 1, Math.max(0, Math.floor(x / cs)))] * cs;
   const make = (name: Actor['name'], line: number, landing: Letter, home: Letter) =>
     makeActor(name, name === 'pi' ? PI : CLAWD, lines[line], landing, home, lavaAt(landing.x + landing.w / 2), unit);
-  // Clawd lands mid-line so the knock spreads both ways; both settle where the second line has room above it
   const drop = middleLetter(lines[0]);
   const bodyW = Math.max(CLAWD.width, PI.width) * unit;
   const bodyH = CLAWD.height * unit;
@@ -92,9 +78,7 @@ function play(hero: HeroField | null): () => void {
   const pi = make('pi', 1, homes.clawd, homes.pi);
   const actors = [clawd, pi];
   const sizeOf = (a: Actor) => ({ w: a.sprite.width * unit, h: a.sprite.height * unit });
-  /** Pi falls onto Clawd's head: where its feet land */
   const landY = (a: Actor) => (a === pi ? clawd.y - sizeOf(clawd).h - clawd.lift : a.landing.top);
-  /** Pi waits until Clawd has straightened everything and is heading home */
   const startWhen = (a: Actor) =>
     a === clawd || (clawd.queue.length > 0 && clawd.next >= clawd.queue.length && clawd.then === 'home');
   const pair = createPairIdle(clawd, pi, spots, unit);
@@ -124,7 +108,6 @@ function play(hero: HeroField | null): () => void {
   let done = false;
   const shake = createShake(h1, canvas);
 
-  /** the headline is drawn here while the letters are crooked; the real text is hidden meanwhile */
   const showLetters = (on: boolean) => {
     lettersLive = on;
     if (on) h1.style.setProperty('-webkit-text-fill-color', 'transparent');
@@ -145,7 +128,6 @@ function play(hero: HeroField | null): () => void {
     removeEventListener('resize', cleanup);
     reduce.removeEventListener('change', onReduce);
   };
-  // the loop only runs while the hero is on screen: an idle page should not be asked for a frame sixty times a second
   let onScreen = true;
   const io =
     'IntersectionObserver' in window
@@ -166,7 +148,6 @@ function play(hero: HeroField | null): () => void {
   const widthOf = (a: Actor) => a.sprite.width * unit;
   const landing = { clawd, pi, widthOf, effects, hitStop, schedule, shake, rand: Math.random };
 
-  // the contexts the steppers read are built once and updated each frame, so stepping allocates nothing
   let frameNow = 0;
   const fall: FallCtx = {
     dt: 0,
@@ -197,7 +178,6 @@ function play(hero: HeroField | null): () => void {
   };
   const isResting = (a: Actor) => a.mode === 'idle' || a.mode === 'wait';
 
-  /** moves an actor through one frame of whatever mode it is in, and says how its body looks */
   const step = (a: Actor, now: number, dt: number, charge: number, w: number, h: number): Look => {
     frameNow = now;
     switch (a.mode) {
@@ -247,7 +227,6 @@ function play(hero: HeroField | null): () => void {
         idle.dt = dt;
         idle.now = now;
         idle.charge = charge;
-        // either may wander while the other stands still
         idle.canWander = a === pi ? clawd.mode === 'idle' : pi.mode === 'idle';
         const look = stepIdle(a, idle);
         pair.layer(a, look, now);
@@ -257,11 +236,9 @@ function play(hero: HeroField | null): () => void {
     }
   };
 
-  // the sprites are drawn at their own pixel size (unit), not the lava's cell: the drawer reads a pixel as half a cell
   const spriteView: View = { ...view, cell: unit * 2 };
   const stageGeometry = { w: 0, h: 0, unit, cell: cs, stageW: W, stageH: H, view: spriteView, dizzy: false };
 
-  /** one mascot: step it, then draw the lava, the mascot and its marks */
   const stage = (a: Actor, now: number, dt: number, charge: number) => {
     const w = widthOf(a);
     const h = a.sprite.height * unit;
@@ -270,10 +247,8 @@ function play(hero: HeroField | null): () => void {
       beginOoze(a);
     }
     a.t += dt;
-    // the stars are kept through the frame that ends the dizziness
     const wasDizzy = a.mode === 'dizzy';
     const look = step(a, now, dt, charge, w, h);
-    // Clawd winces as Pi lands on him and keeps his eyes shut, content, while he holds him; a straightening shoves with a squint
     if (a === clawd && (pi.mode === 'land' || pi.mode === 'caught')) look.blink = true;
     a.squint = Math.max(0, a.squint - dt);
     if (a.squint > 0) look.blink = true;
@@ -302,9 +277,7 @@ function play(hero: HeroField | null): () => void {
     const charge = charging ? chargeOf(held) : 0;
     const resting = isResting(clawd) && isResting(pi);
     if (!lettersLive && resting && !charging && !effects.busy() && now - lastDrawn < IDLE_FRAME_MS) return;
-    // a skipped frame leaves `last` alone, so the next update gets all the time that has passed
     const rawDt = Math.min(50, last ? now - last : 16) / 1000;
-    // a landing freezes the show for a beat; the ripple and everything else wait with it
     const dt = hitStop.step(now, rawDt);
     last = now;
     schedule.advance(dt);
@@ -324,7 +297,6 @@ function play(hero: HeroField | null): () => void {
 
     for (const a of actors) stage(a, now, dt, charge);
 
-    // once every letter has been straightened the real text comes back, and stays
     if (lettersLive && still && clawd.queue.length > 0 && clawd.next >= clawd.queue.length) {
       showLetters(false);
       over = true;

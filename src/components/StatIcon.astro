@@ -6,7 +6,6 @@ interface Props {
   name: StatIconName;
 }
 const icon = statIcon(Astro.props.name);
-// one path per colour in each frame
 const frames = icon.cells.map((cells) =>
   [...new Set(cells.map((c) => c.fill))].map((fill) => {
     const lit = new Array<boolean>(icon.width * icon.height).fill(false);
@@ -36,7 +35,6 @@ const frames = icon.cells.map((cells) =>
   .frame:not(:first-child) {
     visibility: hidden;
   }
-  /* two frames swap on a hard step, so it reads as pixel animation rather than a tween */
   .frame {
     animation: swap var(--loop) steps(1, end) infinite;
   }

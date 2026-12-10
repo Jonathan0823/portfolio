@@ -1,17 +1,10 @@
-/** the faint line along each cell's top and left edge: it tints a square and vanishes on the white page */
 const LINE = 'rgba(255, 255, 255, 0.3)';
 
 export interface GridLayer {
-  /** lays the layer over the canvas again, at this cell size */
   fit(cell: number): void;
   remove(): void;
 }
 
-/**
- * A faint grid over a pixel canvas, as one static layer laid out by the browser, so no frame draws anything extra.
- * It takes the canvas's own styles, so it follows its size, place and flip. The canvas must be in the document and
- * its cells must start at its top left.
- */
 export function gridLayer(canvas: HTMLCanvasElement): GridLayer {
   const layer = document.createElement('div');
   layer.setAttribute('aria-hidden', 'true');

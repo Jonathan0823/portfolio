@@ -1,7 +1,4 @@
 ---
-// The contact row everywhere it appears (hero, story, closing): one dark email pill, then GitHub, LinkedIn and the
-// résumé as quiet underlined links. `glyph` adds the hooks the hero's glyph spill looks for (glyph-spill.ts reads
-// [data-hero-links] a[data-glyph-for]), so only the hero turns it on.
 import { CONTACT_EMAIL, GITHUB_URL, LINKEDIN_URL, MAILTO_URL } from '@/lib/profile';
 import { cvAvailable } from '@/lib/site-data';
 import { heatIcons } from '@/lib/heat-icons';
@@ -9,9 +6,7 @@ import ButtonIcon from './ButtonIcon.astro';
 import QuietLink from './QuietLink.astro';
 
 interface Props {
-  /** sm for the hero and story, md for the closing */
   size?: 'sm' | 'md';
-  /** show the résumé link when public/cv.pdf exists */
   cv?: boolean;
   glyph?: boolean;
   class?: string;

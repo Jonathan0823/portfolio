@@ -1,19 +1,13 @@
-// The pointer over the hero in the hero's own coordinates: where it is, presses on it, and how long one has been held.
-
 import { onScrollbar } from './scrollbar';
 
 export interface HeroPointer {
-  /** where the pointer last was, far off-screen until it has moved */
   readonly ptr: { x: number; y: number };
-  /** ms the pointer has been held down on the hero at `now`, or null when it is not */
   heldMs(now: number): number | null;
   stop(): void;
 }
 
 interface Handlers {
-  /** any press on the hero, at once */
   press(x: number, y: number): void;
-  /** a hold on the hero let go */
   release(x: number, y: number, heldMs: number): void;
 }
 
@@ -22,7 +16,6 @@ const INTERACTIVE = 'a,button,input,textarea,summary,select';
 export function mountHeroPointer(area: HTMLElement, on: Handlers): HeroPointer {
   const ptr = { x: -1e4, y: -1e4 };
   let downAt: number | null = null;
-  /** the pointer that started the hold; others tapping elsewhere must not end it */
   let holdId: number | null = null;
   const track = (e: PointerEvent) => {
     const r = area.getBoundingClientRect();

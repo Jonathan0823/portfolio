@@ -16,7 +16,6 @@ if (peek && list && canRunCursor()) {
   const items = [...peek.querySelectorAll<HTMLElement>('[data-peek-item]')];
   const assembler = createAssembler(items, peek.querySelector<HTMLCanvasElement>('[data-peek-px]')!);
   items.forEach((el) => (el.hidden = false));
-  // the card sits in a hidden box, so a lazy image would only start loading at the first hover, in the middle of the build; fetch and decode them once the page is idle
   const preload = () =>
     items.forEach((el) => {
       const img = el.querySelector('img');
@@ -67,7 +66,6 @@ if (peek && list && canRunCursor()) {
     peek.classList.remove('hidden');
     const layer = items.findIndex((el) => el.dataset.peekItem === id);
     const side = fromAbove ? 'top' : 'bottom';
-    // the frame builds with the card, and on a switch stays and flicks its colour the new way
     if (framer.active()) framer.shift(side);
     else framer.build(side, wasHidden ? BUILD_MS : SWITCH_MS);
     assembler.show(layer, side, wasHidden ? BUILD_MS : SWITCH_MS);
@@ -87,7 +85,6 @@ if (peek && list && canRunCursor()) {
   const evaluate = (target: Element | null, clientY: number) => {
     const row = target?.closest<HTMLElement>('[data-project]');
     const onSummary = row && target?.closest('[data-cursor="eye"]');
-    // a project without an image has no item, so no peek
     const hasImage = items.some((el) => el.dataset.peekItem === row?.dataset.project);
     if (row && onSummary && hasImage && !row.querySelector('[data-detail]:not([data-collapsed])'))
       show(row.dataset.project!, clientY >= lastY);

@@ -1,16 +1,11 @@
-// The hover card's frame: a ring of square pixel cells on its outer edge. Colour marches around it while the card is
-// shown; the cells build in and scatter out with the card. The pure choices are the exported functions; the painter
-// below runs one rAF loop, only while the frame is visible.
 import { HEAT_PALETTE, hash } from './pixel-math';
 import type { Side } from './pixel-wipe';
 
 export const CELL = 4;
-/** steps a second the colour travels */
 export const STEPS_PER_SECOND = 12;
 const SEGMENTS = 3;
 const SEGMENT_LEN = 9;
 
-/** the ring of a cols × rows box, clockwise from the top-left corner */
 export function perimeterCells(cols: number, rows: number): [number, number][] {
   if (cols < 1 || rows < 1) return [];
   const out: [number, number][] = [];
@@ -21,7 +16,6 @@ export function perimeterCells(cols: number, rows: number): [number, number][] {
   return out;
 }
 
-/** the heat level of ring cell i of n at a step: 0 is the ink base, 1..5 index HEAT_PALETTE (5 is a segment's head). A negative step travels the other way */
 export function frameLevel(i: number, n: number, step: number): number {
   if (n < 1) return 0;
   const gap = n / SEGMENTS;
@@ -34,7 +28,6 @@ export function frameLevel(i: number, n: number, step: number): number {
   return 0;
 }
 
-/** when each ring cell builds in (0..0.9 of the window), in order along the side the card comes from */
 export function buildDelays(cols: number, rows: number, side: Side): Float32Array {
   const cells = perimeterCells(cols, rows);
   const out = new Float32Array(cells.length);
@@ -49,7 +42,6 @@ export function buildDelays(cols: number, rows: number, side: Side): Float32Arra
 
 export type FramePhase = 'hidden' | 'build' | 'shown' | 'scatter';
 
-/** whether a cell is drawn, t being 0..1 through its phase: it appears when t reaches its delay and leaves in the same order */
 export function cellVisible(phase: FramePhase, t: number, delay: number): boolean {
   if (phase === 'hidden') return false;
   if (phase === 'shown') return true;
@@ -57,17 +49,12 @@ export function cellVisible(phase: FramePhase, t: number, delay: number): boolea
   return t < delay;
 }
 
-/** the way the colour travels for a card that comes from this side */
 export const travelDir = (side: Side): 1 | -1 => (side === 'top' || side === 'left' ? 1 : -1);
 
 export interface PeekFrame {
-  /** the card builds in from a side */
   build(side: Side, ms: number): void;
-  /** the card switched project: the frame stays and the colour flicks toward the new side */
   shift(side: Side): void;
-  /** the card scatters */
   scatter(ms: number): void;
-  /** true while the frame is built or building */
   active(): boolean;
 }
 
@@ -84,11 +71,9 @@ export function mountPeekFrame(canvas: HTMLCanvasElement, reduced: boolean): Pee
   let ring: [number, number][] = [];
   let delays: Float32Array = new Float32Array(0);
   let dir: 1 | -1 = 1;
-  // the step count is kept as a base plus the time since it last changed direction, so a flick does not jump
   let base = 0;
   let baseAt = 0;
   let kick = 0;
-  // what the finished ring was last painted with: it moves a few times a second, so most frames have nothing to draw
   let painted = '';
 
   const measure = (side: Side) => {
@@ -168,7 +153,6 @@ export function mountPeekFrame(canvas: HTMLCanvasElement, reduced: boolean): Pee
     shift(side) {
       const now = performance.now();
       turn(side, now);
-      // a flick: the colour jumps a few cells the new way
       kick = dir * 4;
       if (phase === 'hidden') return;
       run();

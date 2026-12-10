@@ -3,7 +3,6 @@ export interface Bitmap {
   rows: string[];
 }
 
-/** the width of the hero's glyph grid, in cells */
 export const GLYPH_COLUMNS = 28;
 
 export const BITMAPS = {
@@ -32,7 +31,6 @@ export const BITMAPS = {
       '############################',
     ],
   },
-  // the résumé: a page with a folded corner and text lines
   resume: {
     scale: 1,
     rows: [
@@ -121,7 +119,6 @@ export const BITMAPS = {
 
 export type GlyphName = keyof typeof BITMAPS;
 
-/** half-size logos for small screens (the footer tide on phones): BITMAPS halved, GitHub's ears redrawn */
 export const SMALL_BITMAPS: Record<GlyphName, string[]> = {
   mail: [
     '##############',
@@ -173,11 +170,9 @@ export interface PixelIcon {
   viewBox: string;
   width: number;
   height: number;
-  /** one path of 1-unit cells, merged into horizontal runs */
   d: string;
 }
 
-/** A bitmap as one inline-SVG path, scaled so its longer side is `size` px. */
 export function pixelIcon(rows: string[], size: number): PixelIcon {
   const w = Math.max(...rows.map((row) => row.length));
   const h = rows.length;
@@ -189,15 +184,12 @@ export function pixelIcon(rows: string[], size: number): PixelIcon {
   return { viewBox: `0 0 ${w} ${h}`, width: Math.round(w * scale), height: Math.round(h * scale), d };
 }
 
-/** heat bucket of a spill whose field column holds no lava right now (the ignite holds the field empty) */
 export const WARM_BUCKET = 4;
 
-/** the heat a spill takes from its field column; a column without terrain gives a warm one, not the coldest */
 export function sourceBucket(lowestRow: number | undefined, lowestBucket: number): number {
   return lowestRow === undefined || lowestRow < 0 ? WARM_BUCKET : lowestBucket;
 }
 
-/** the narrow hero: the spill shows its logos by itself there */
 export const isCompactHero = (fieldWidth: number): boolean => fieldWidth < 700;
 
 export function pickSourceColumns(lowestRows: number[]): number[] {
@@ -284,7 +276,6 @@ export interface LayoutInput {
   gap: number;
 }
 
-/** the largest whole cell, from `cell` down to `minCell`, whose grid fits right of the text; `cell` if none does */
 export function fittingCell(
   o: Pick<LayoutInput, 'heroWidth' | 'cell' | 'columns' | 'rightMargin' | 'textRight' | 'gap'> & { minCell: number },
 ): number {
@@ -306,25 +297,18 @@ export function glyphCanvasLayout(o: LayoutInput): GlyphCanvasLayout {
 
 export interface BesideLinksInput {
   heroWidth: number;
-  /** the stacked pill buttons' box, in section px */
   linksRight: number;
   linksTop: number;
   linksBottom: number;
   columns: number;
-  /** how many rows the bitmap on show has */
   bitmapRows: number;
   rightMargin: number;
   gap: number;
   minCell: number;
   maxCell: number;
-  /** the section width at and under which nothing is shown */
   hiddenWidth: number;
 }
 
-/**
- * The grid right of the stacked links, flush with the right margin, the bitmap centred on them; null where it has no
- * room
- */
 export function besideLinksLayout(o: BesideLinksInput): GlyphCanvasLayout | null {
   const edge = o.heroWidth - o.rightMargin;
   const cell = Math.min(o.maxCell, Math.floor((edge - o.linksRight - o.gap) / o.columns));
@@ -332,7 +316,6 @@ export function besideLinksLayout(o: BesideLinksInput): GlyphCanvasLayout | null
   const width = o.columns * cell;
   const left = edge - width;
   const bottom = Math.round((o.linksTop + o.linksBottom + o.bitmapRows * cell) / 2);
-  // whole rows, ending at the bitmap's bottom edge
   const rows = Math.floor(bottom / cell);
   return {
     originColumn: Math.floor(left / cell),

@@ -153,21 +153,13 @@ const dayLabels = [
     type Wave,
   } from '@/scripts/ripple';
 
-  // The graph only ripples at moments that mean something (arriving, leaving, a click, and once as it scrolls into view);
-  // moving across it just shows the tooltip.
   const EDGE_COOLDOWN_MS = 900;
-  // while the mouse is over the graph the cells away from it dim, so the cursor stays readable against the heat colours
   const SPOT_FADE_MS = 150;
-  // the day under the pointer is marked: it grows, rises and gets an outline, easing in and out per cell
   const PICK_FADE_MS = 120;
   const PICK_SCALE = 1.6;
-  // the page behind the graph: veils and the selected day's outline are painted in it
   const PAGE = '#ffffff';
-  // a tap that moves less than this selects a day; more is a swipe
   const TAP_SLOP = 8;
-  // the touch grab target is at least this big, whatever the cell size
   const GRAB = 44;
-  // while scrubbing, a finger this close to the scroller's edge scrolls it, up to MAX_SCROLL px a frame
   const EDGE_ZONE = 56;
   const MAX_SCROLL = 12;
 
@@ -181,20 +173,16 @@ const dayLabels = [
       row: Number(el.dataset.row),
       level: Number(el.dataset.level),
       fill: el.getAttribute('fill')!,
-      /** 0..1: how selected the cell is, easing toward its target */
       pick: 0,
-      /** the cell's centre, in the graph's own units */
       mx: Number(el.getAttribute('x')) + (CAL.cell - 2) / 2,
       my: Number(el.getAttribute('y')) + (CAL.cell - 2) / 2,
     }));
-    // everything that moves (the dim, the waves, the raised cells) is drawn on one canvas over the graph: restyling the svg's cells repaints all of them every frame
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     svg.after(canvas);
     const ctx = canvas.getContext('2d')!;
     let painted = false;
-    /** canvas pixels per graph unit */
     let k = 1;
     const fitCanvas = () => {
       const dpr = Math.min(2, devicePixelRatio || 1);
@@ -207,7 +195,6 @@ const dayLabels = [
       ctx.setTransform(k, 0, 0, k, 0, 0);
       painted = false;
     };
-    // resizing wipes the canvas, so a day that is still selected is drawn again
     new ResizeObserver(() => {
       fitCanvas();
       raf ||= requestAnimationFrame(frame);
@@ -222,20 +209,16 @@ const dayLabels = [
     let selected: (typeof cells)[number] | null = null;
     let hover: (typeof cells)[number] | null = null;
     let chosen: (typeof cells)[number] | null = null;
-    // whether a mouse click made the chosen day: only such a day goes when the mouse leaves
     let clicked = false;
-    // set by the last touch: only then is the grab target shown
     let touched = false;
     let start: { x: number; y: number } | null = null;
     let moved = false;
-    // the pointer that began the current touch gesture; other fingers are ignored until it ends
     let pid = -1;
     const readout = fig.querySelector<HTMLElement>('[data-readout]')!;
     const scroller = fig.querySelector<HTMLElement>('[data-scroller]')!;
     const grab = fig.querySelector<HTMLElement>('[data-grab]')!;
 
     const SIZE = CAL.cell - 2;
-    /** a square of the given side around (x, y) */
     const square = (x: number, y: number, side: number, fill: string, alpha = 1) => {
       ctx.globalAlpha = alpha;
       ctx.fillStyle = fill;
@@ -253,7 +236,6 @@ const dayLabels = [
       const { width, height } = svg.viewBox.baseVal;
       if (painted) ctx.clearRect(0, 0, width, height);
       painted = false;
-      // collected first and drawn after every cell is covered, so no cover lands on a neighbour that overlaps it
       const swells: { x: number; y: number; side: number; fill: string; alpha: number }[] = [];
       const raised: { c: (typeof cells)[number]; fill: string; scale: number; rise: number }[] = [];
       for (const c of cells) {
@@ -268,29 +250,23 @@ const dayLabels = [
         const fill = level < 0 ? c.fill : HEAT_PALETTE[level];
         const base = 1 + 0.8 * w + 0.15 * rise;
         const scale = base + (PICK_SCALE - base) * c.pick;
-        // a veil of page colour over the cell dims it; it reaches a little past the cell to take its soft edge too
         const isRaised = rise > 0.02 || c.pick > 0.01;
         if (isRaised || dim < 1) square(c.mx, c.my, SIZE + 1, PAGE, isRaised ? 1 : 1 - dim);
         if (isRaised) raised.push({ c, fill, scale, rise });
-        // a wave lights the cell back up through the dim: composited over it, the two show max(dim, w)
         else if (w > 0.03) {
           const alpha = dim < 1 ? Math.max(0, (Math.max(dim, w) - dim) / (1 - dim)) : 1;
           swells.push({ x: c.mx, y: c.my, side: SIZE * scale, fill, alpha });
         }
       }
       for (const s of swells) square(s.x, s.y, s.side, s.fill, s.alpha);
-      // the selected day is drawn last, or its raised neighbours' edges would cut across its outline
       raised.sort((a, b) => Number(a.c === selected) - Number(b.c === selected));
       for (const { c, fill, scale, rise } of raised) {
         const { pick } = c;
-        // the neighbours only swell a little, so the selected day stands clear of them
         const raise = Math.max(0.3 * rise, pick);
         const side = SIZE * scale;
-        // kept inside the graph: the canvas ends at its edges
         const half = side / 2 + pick;
         const x = Math.min(width - half, Math.max(half, c.mx));
         const y = Math.min(height - half, Math.max(half, c.my - (0.8 * rise + 3.2 * pick)));
-        // canvas shadows are measured in canvas pixels, not in the graph's units
         ctx.shadowColor = `rgba(17,17,17,${0.45 + 0.2 * pick})`;
         ctx.shadowOffsetY = (3 * raise + 2 * pick) * k;
         ctx.shadowBlur = 2 * (1.5 * raise + pick) * k;
@@ -313,7 +289,6 @@ const dayLabels = [
       waves.push({ col, row, at: performance.now(), ...WAVES[kind] });
       raf ||= requestAnimationFrame(frame);
     };
-    /** the grid cell under the pointer, even when it is over a gap between cells */
     const under = (e: { clientX: number; clientY: number }) => {
       const box = svg.getBoundingClientRect(),
         vb = svg.viewBox.baseVal;
@@ -335,23 +310,19 @@ const dayLabels = [
       const { col, row } = under(e);
       return byPosition.get(col + ',' + row) ?? null;
     };
-    // the hovered day (mouse) wins over the chosen day (a click, a tap, a scrub or an arrow key); a mouse leaving clears only a clicked one
     const show = () => {
       selected = hover ?? chosen;
-      // read out to screen readers; on screen the day is named by the tooltip
       readout.textContent = selected?.el.dataset.tip ?? '';
       raf ||= requestAnimationFrame(frame);
       placeGrab();
       placeTip();
     };
     const openTip = (text: string, x: number, y: number) => {
-      // rewriting the same text would still make the browser lay the tooltip out again
       if (tip.textContent !== text) tip.textContent = text;
       const room = fig.clientWidth - tip.offsetWidth;
       tip.style.transform = `translate(${Math.max(0, Math.min(x, room))}px,${y}px)`;
       tip.style.opacity = '1';
     };
-    /** a day chosen by touch or keyboard has no cursor to follow: its tooltip sits above the cell (a hovering mouse places its own) */
     const placeTip = () => {
       if (hover) return;
       const r = chosen?.el.getBoundingClientRect();
@@ -362,11 +333,9 @@ const dayLabels = [
         return;
       }
       const fb = fig.getBoundingClientRect();
-      // measured below, so the text goes in first
       tip.textContent = chosen.el.dataset.tip!;
       openTip(chosen.el.dataset.tip!, x - fb.left - tip.offsetWidth / 2, r.top - fb.top - tip.offsetHeight - 12);
     };
-    /** a transparent target over the chosen day (touch only): it is a separate element because touch-action is read when the finger lands */
     const placeGrab = () => {
       if (!touched || !chosen) {
         grab.style.display = 'none';
@@ -393,7 +362,6 @@ const dayLabels = [
           moved = true;
         return;
       }
-      // every rect is read before anything is written, so a move does not force a second layout
       const box = svg.getBoundingClientRect(),
         vb = svg.viewBox.baseVal;
       const fb = fig.getBoundingClientRect();
@@ -405,7 +373,6 @@ const dayLabels = [
       spot.col = p.col;
       spot.row = p.row;
       spot.target = 1;
-      // only a new day changes the readout; the same day just needs the spotlight redrawn
       if (over !== hover) {
         hover = over;
         show();
@@ -421,7 +388,6 @@ const dayLabels = [
     svg.addEventListener('pointerleave', edge);
     scroller.addEventListener('scroll', placeTip, { passive: true });
     svg.addEventListener('pointerleave', (e) => {
-      // a mouse takes its clicked day with it, not one chosen by touch or keyboard (a touch also fires this on lifting)
       if (e.pointerType === 'mouse' && clicked) chosen = null;
       spot.target = 0;
       hover = null;
@@ -434,7 +400,6 @@ const dayLabels = [
         choose(e, true);
         return;
       }
-      // a touch only selects when it lifts without having moved; a drag is the browser scrolling the graph
       if (!e.isPrimary) return;
       touched = true;
       pid = e.pointerId;
@@ -454,7 +419,6 @@ const dayLabels = [
       pid = -1;
     });
 
-    // keyboard: the graph is one tab stop; arrows move a day or a week, Home/End jump to the first/last day
     svg.addEventListener('keydown', (e) => {
       const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       const dy = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -479,7 +443,6 @@ const dayLabels = [
       else if (r.right > box.right) scroller.scrollLeft += r.right - box.right;
     });
 
-    // scrubbing: press the chosen day and drag; the day under the finger follows, and the graph scrolls when the finger nears its edge
     let scrubbing = false;
     let finger = { x: 0, y: 0 };
     let scrollRaf = 0;
@@ -523,13 +486,11 @@ const dayLabels = [
       const tap = !moved;
       start = null;
       pid = -1;
-      // commit the release point before endScrub cancels the pending follow frame
       if (!tap) {
         chosen = cellAt(e) ?? chosen;
         show();
       }
       endScrub();
-      // a tap on the target lands on whichever day is under the finger, since it covers its neighbours too
       if (tap) choose(e, true);
     });
     grab.addEventListener('pointercancel', (e) => {
@@ -538,13 +499,11 @@ const dayLabels = [
       pid = -1;
       endScrub();
     });
-    // iOS Safari can still start a scroll from a target that says touch-action: none
     grab.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     new ResizeObserver(() => {
       placeGrab();
       placeTip();
     }).observe(svg);
-    // a charged click elsewhere sends a front across the page: the graph ripples from the cell facing it when the front arrives
     window.addEventListener(SHOCKWAVE_EVENT, (ev) => {
       const { x, y, speed } = (ev as CustomEvent<ShockwaveDetail>).detail;
       const box = svg.getBoundingClientRect();
@@ -571,7 +530,6 @@ const dayLabels = [
       );
       io.observe(svg);
     }
-    // on a narrow screen the graph scrolls sideways: start at the most recent weeks
     scroller.scrollLeft = scroller.scrollWidth;
   }
 </script>

@@ -14,21 +14,12 @@ import { onScrollbar } from './scrollbar';
 import { spawnShockwave } from './shockwave';
 import { isOverText } from './text-hit';
 
-/** on <html> while the pixel pointer is drawn; global.css hides the native cursor under it, except over text fields */
 const DRAWN_CLASS = 'has-pixel-pointer';
 const CLICKABLE = 'a,button,summary,[data-cursor]';
-/** things that get the full-strength shockwave; a click on empty page gets ~60% */
 const STRONG = 'a,button,summary,[data-cursor],[data-cursor-magnet],[data-pixel-btn]';
-/** clicks here are not ours: the graph ripples on its own, and text fields need their caret and selection */
 const OWN_CLICK = '[data-cursor-own-click],input,textarea,select,[contenteditable]';
 const TEXT_FIELD = 'input,textarea,select,[contenteditable]';
 
-/**
- * The site's only cursor, for a hovering mouse without reduced motion: a small pixel arrow locked 1:1 to the pointer
- * that becomes the hot arrow or a named shape over clickable things, an I-beam over selectable text, a ring around logos, a shockwave on click,
- * and a hold-to-charge that can hit the whole page. It leaves no mark inside the fields: their surfaces answer the same
- * pointer, and a charged blast, as a Wave (surface-waves.ts).
- */
 export function mountCursor(fields: HeroField[]): () => void {
   const pointer = createPixelPointer();
   const magnets = mountMagnetRing();
@@ -52,7 +43,6 @@ export function mountCursor(fields: HeroField[]): () => void {
     const named = target?.closest<HTMLElement>('[data-cursor]')?.dataset.cursor;
     overShape = isShapeName(named);
     const clickable = !!target?.closest(CLICKABLE);
-    // the text hit test is the costly one, so it only runs where an I-beam could show
     const overText =
       !!target &&
       !overTextField &&
@@ -61,17 +51,14 @@ export function mountCursor(fields: HeroField[]): () => void {
       !target.closest('[data-nav-magnet]') &&
       isOverText(x, y, target);
     pointer.setState(pointerStateFor(named, clickable, overText));
-    // the in-field look is the same for the arrow and the hot arrow, so over a nav item keep the hot one's colours
     pointer.setInField(pointInField(fields, x, y) && !target?.closest('[data-nav-magnet]'));
     syncVisible();
-    // the hint steps aside over text too, so it never covers what is being read
     hint.move(x, y, overText || !!target?.closest(`${CLICKABLE},${OWN_CLICK}`));
   };
 
   const onMove = (e: MouseEvent) => {
     x = e.clientX;
     y = e.clientY;
-    // hide the native cursor only once ours is about to draw, so it is never missing
     document.documentElement.classList.add(DRAWN_CLASS);
     pointer.move(x, y);
     inside = true;
@@ -79,8 +66,6 @@ export function mountCursor(fields: HeroField[]): () => void {
     navMagnet.update(x, y, true);
     syncMagnets();
   };
-  // scrolling moves content under a still pointer, so what it is over changes without a mouse move.
-  // Throttled: the hit test and the rects behind it are too costly for every scrolled frame
   const onScroll = throttle(() => {
     if (!inside) return;
     evaluate(document.elementFromPoint(x, y));
@@ -90,7 +75,6 @@ export function mountCursor(fields: HeroField[]): () => void {
   const onLeave = () => {
     inside = false;
     pointer.setInField(false);
-    // leaving the window cancels a charge: the release would land somewhere we cannot see
     charger?.cancel();
     hint.leave();
     navMagnet.update(x, y, false);
@@ -118,7 +102,6 @@ export function mountCursor(fields: HeroField[]): () => void {
     hint.press();
     pressedClickable = !!target?.closest(CLICKABLE);
     chargeStrong = !!target?.closest(STRONG);
-    // the charge reads the live pointer each frame, so moving while holding drags it along
     charger = startCharge(pointer, () => ({ x, y }));
   };
   const onUp = (e: MouseEvent) => {
@@ -129,14 +112,12 @@ export function mountCursor(fields: HeroField[]): () => void {
     const result = charger.release();
     charger = null;
     if (result.cancelled) return;
-    // the explosion fires where the button was released, not where it was pressed
     const at = { x: e.clientX, y: e.clientY };
     const charge = result.held < TAP_MS ? 0 : result.charge;
     spawnShockwave(at.x, at.y, chargeStrong, charge);
     pageImpact(at.x, at.y, charge);
     hint.release({ charge, clickable: pressedClickable });
   };
-  // a drag that starts selecting text is a selection, not a charge
   const onSelection = () => {
     if (charger && !window.getSelection()?.isCollapsed) charger.cancel();
   };

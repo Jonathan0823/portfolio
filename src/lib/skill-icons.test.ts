@@ -35,13 +35,12 @@ describe('bits', () => {
 describe('rasterize', () => {
   it('counts 4-connected pieces', () => {
     const lit = new Array(GRID * GRID).fill(false);
-    lit[5] = lit[6] = true; // one piece
-    lit[GRID + 7] = true; // diagonal only: separate
-    lit[GRID - 1] = lit[GRID] = true; // row wrap is not a neighbour
+    lit[5] = lit[6] = true;
+    lit[GRID + 7] = true;
+    lit[GRID - 1] = lit[GRID] = true;
     expect(countPieces(lit)).toBe(4);
   });
   it('keeps thin strokes joined up', () => {
-    // three 0.3-wide vertical bars joined by a 0.3-tall bar: fragments at a crisp cut-off
     const lit = rasterize('M4 4h0.3v16h-0.3zM12 4h0.3v16h-0.3zM20 4h0.3v16h-0.3zM4 12h16.3v0.3h-16.3z');
     expect(countPieces(lit)).toBeLessThanOrEqual(2);
   });

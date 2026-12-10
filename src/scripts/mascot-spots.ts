@@ -1,6 +1,3 @@
-// Where a footer mascot can stand on the wordmark, and the routes between those places. Pure geometry in half field cells
-// (one cell is two): a position `P` is the half-cell column of the sprite's left edge, a floor `F` its feet's height
-// above the word's base row. No DOM, no clock.
 import type { MascotSprite } from './mascot-sprites';
 
 export interface Step {
@@ -9,21 +6,15 @@ export interface Step {
   kind: 'walk' | 'hop';
 }
 
-/** a stand must be at least this high: the tops of the letters, not the strokes the lava laps over inside them */
 const MIN_FLOOR = 8;
-/** a walk climbs or drops at most this much per half cell */
 const MAX_WALK_RISE = 2;
-/** half cells kept between two mascots, and the farthest a route reaches */
 const SPACING = 2;
 const MAX_REACH = 48;
 const MAX_COST = 60;
-/** heat counted as burning, and how many burning cells it takes to notice */
 const HOT = 0.5;
 const MIN_HOT_CELLS = 3;
-/** the share of the time a walker picks somewhere it can walk to over somewhere it must hop to */
 const WALK_PREFERENCE = 0.65;
 
-/** the letters' top edge per field column, in half cells above the base (0 where no letter stands) */
 export function topsOf(ink: ReadonlyArray<readonly [column: number, height: number, delay: number]>, columns: number) {
   const tops = new Int16Array(columns);
   for (const [x, k] of ink) if (x >= 0 && x < columns) tops[x] = Math.max(tops[x], 2 * (k + 1));
@@ -35,10 +26,6 @@ const topAt = (tops: Int16Array, half: number) => {
   return c >= 0 && c < tops.length ? tops[c] : 0;
 };
 
-/**
- * The floor height a sprite at `P` rests on, or -1 where it cannot stand: its feet must all be on letter tops (a pair of
- * feet needs one on the edge, the other may hang over a notch) and no part of its body may be inside a letter.
- */
 export function standFloor(sprite: MascotSprite, tops: Int16Array, P: number): number {
   let floor = 0;
   for (const group of sprite.feet) for (const u of group) floor = Math.max(floor, topAt(tops, P + u));
@@ -48,14 +35,12 @@ export function standFloor(sprite: MascotSprite, tops: Int16Array, P: number): n
   return floor;
 }
 
-/** the lowest floor that keeps the whole sprite clear above the letters at `P`: what a hop must clear in flight */
 export function clearFloor(sprite: MascotSprite, tops: Int16Array, P: number): number {
   let floor = 0;
   for (let u = 0; u < sprite.width; u++) floor = Math.max(floor, topAt(tops, P + u) - sprite.low[u]);
   return floor;
 }
 
-/** every position along the word where the sprite can stand, with the floor it rests on there */
 export function standingSpots(sprite: MascotSprite, tops: Int16Array, x0: number, x1: number): Map<number, number> {
   const spots = new Map<number, number>();
   for (let P = x0 * 2 - sprite.width; P <= (x1 + 1) * 2; P++) {
@@ -65,7 +50,6 @@ export function standingSpots(sprite: MascotSprite, tops: Int16Array, x0: number
   return spots;
 }
 
-/** first and last column of each letter, from where the ink runs unbroken */
 export function letterSpans(tops: Int16Array, x0: number, x1: number): Array<{ start: number; end: number }> {
   const spans: Array<{ start: number; end: number }> = [];
   let open = -1;
@@ -80,12 +64,10 @@ export function letterSpans(tops: Int16Array, x0: number, x1: number): Array<{ s
   return spans;
 }
 
-/** do two sprites at `a` (width `aw`) and `b` (width `bw`) stand too close to share the word */
 export function crowds(a: number, aw: number, b: number, bw: number): boolean {
   return a < b + bw + SPACING && b < a + aw + SPACING;
 }
 
-/** the standing spot whose sprite is centred nearest `centre` (half cells), skipping those `avoid` rules out; null if none */
 export function nearestSpot(
   spots: ReadonlyMap<number, number>,
   sprite: MascotSprite,
@@ -100,11 +82,6 @@ export function nearestSpot(
   return best;
 }
 
-/**
- * Where loose heat (a click's ring, a spark) burns near a sprite: the mean column, in half cells, of the cells at
- * least `HOT` hot within `reach` cells either side and `above` rows over its feet, or null when too few burn to matter.
- * `heat` is the field's, row by row from the bottom; `row` is the row of the sprite's feet.
- */
 export function heatNear(
   heat: ArrayLike<number>,
   columns: number,
@@ -130,19 +107,12 @@ export function heatNear(
 
 export interface RouteRequest {
   spots: ReadonlyMap<number, number>;
-  /** where the sprite stands now, which must be one of the spots */
   from: number;
-  /** spots another mascot is too close to */
   blocked?: (P: number) => boolean;
-  /** restricts where the route may end */
   ends?: (P: number) => boolean;
   rng: () => number;
 }
 
-/**
- * A walk or a string of hops to somewhere else along the word. Walkers take single steps where the floor is nearly
- * level and hop gaps; hoppers hop. Cheapest routes first (a walker avoids hopping), null when nowhere is reachable.
- */
 export function planRoute(sprite: MascotSprite, req: RouteRequest): Step[] | null {
   const { spots, from, blocked, ends, rng } = req;
   const { walks, hopMin, hopMax, hopCost } = sprite.gait;

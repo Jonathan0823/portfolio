@@ -1,4 +1,3 @@
-// A mascot on the hero show's stage: what it is doing, and how it behaves while idling on the name.
 import type { MascotSprite } from './mascot-sprites';
 import type { Letter } from './hero-headline';
 import { newFall, type FallState } from './hero-fall';
@@ -20,7 +19,6 @@ export type Mode =
   | 'fly'
   | 'stunned'
   | 'idle';
-/** what a hop leads to when it lands */
 export type Then = 'fix' | 'home' | 'idle';
 export interface Hop {
   x0: number;
@@ -34,34 +32,26 @@ export interface Hop {
 export interface Actor {
   name: 'clawd' | 'pi';
   sprite: MascotSprite;
-  /** its line of the headline, and the letters it knocks and then fixes */
   letters: Letter[];
   queue: Letter[];
   next: number;
-  /** the letter it lands on, the letter it ends on, and the letter it is on now */
   landing: Letter;
   home: Letter;
   at: Letter;
-  /** feet: x of the left edge, y of the soles */
   x: number;
   y: number;
   vy: number;
   vx: number;
-  /** the lava's surface above where it comes out */
   lavaY: number;
   mode: Mode;
   then: Then;
-  /** seconds in the current mode */
   t: number;
-  /** squash and stretch, easing toward what the mode asks for */
   sx: number;
   sy: number;
   leg: 0 | 1;
   hop: Hop;
   panicFrom: number;
-  /** the hang, fall and rebound it is in the middle of */
   fall: FallState;
-  /** idle: seconds to the next thing it does, the hops left in the current one, progress in a hop */
   evIn: number;
   bobs: number;
   bobT: number;
@@ -69,15 +59,10 @@ export interface Actor {
   blinkIn: number;
   blinkT: number;
   startledIn: number;
-  /** idle: seconds until it bobs because the other one was poked */
   reactIn: number;
-  /** how far above its feet it is lifted this frame, so what stands on it can follow */
   lift: number;
-  /** seconds left of a squint a moment asked for (a hop that straightened a letter) */
   squint: number;
-  /** idle: it has stepped off its place and is due to go back */
   shuffled: boolean;
-  /** thrown by a blast: spin in degrees a second, and the angle it has turned */
   spin: number;
   ang: number;
 }
@@ -130,11 +115,9 @@ export function makeActor(
   };
 }
 
-/** a bounce at least this high (a click's jump, not an idle hop) shuts its eyes, and so does a blast charged this far */
 const JUMP_SQUINT_H = 15;
 const CHARGE_SQUINT = 0.35;
 
-/** a bounce in place: n small hops, h px high */
 export function bob(a: Actor, n: number, h: number): void {
   a.bobs = n;
   a.bobT = 0;
@@ -144,19 +127,14 @@ export function bob(a: Actor, n: number, h: number): void {
 export interface IdleCtx {
   dt: number;
   now: number;
-  /** pixels per half cell */
   unit: number;
   ptr: { x: number; y: number };
-  /** 0 to 1 while a blast is charging, else 0 */
   charge: number;
-  /** nothing else on stage needs it to stay put */
   canWander: boolean;
-  /** steps it off its place (or, when back, home); false when there is nowhere to step */
   wander(a: Actor, back: boolean): boolean;
   rand(): number;
 }
 
-/** breathing, blinking, hopping in place now and then, a step along the name and back, and a lean toward the pointer */
 export function stepIdle(a: Actor, c: IdleCtx): Look {
   const w = a.sprite.width * c.unit;
   const h = a.sprite.height * c.unit;
@@ -216,7 +194,6 @@ export function stepIdle(a: Actor, c: IdleCtx): Look {
     look.blink = true;
     a.blinkT -= c.dt;
   }
-  // squeezes its eyes shut for a jump a click made, and while a blast charges
   if ((a.bobs > 0 && a.bobH >= JUMP_SQUINT_H) || c.charge > CHARGE_SQUINT) look.blink = true;
   return look;
 }

@@ -105,7 +105,6 @@ describe('loadGithubStats', () => {
 
 describe('streak beyond one year', () => {
   const day = (date: string, count: number) => ({ date, count });
-  // every day from `from` to `to`, with contributions only after `lastIdle`
   const body = (from: string, to: string, lastIdle: string) => {
     const contributionDays = [];
     for (const d = new Date(from); d <= new Date(to); d.setUTCDate(d.getUTCDate() + 1)) {
@@ -145,7 +144,6 @@ describe('streak beyond one year', () => {
       now: new Date('2026-06-01T00:00:00Z'),
     });
     expect(fetchFn).toHaveBeenCalledTimes(3);
-    // 2024-05-21 to 2026-06-01, counting the shared boundary days once
     expect(stats.streak).toBe(742);
     expect(stats.currentStreak).toBe(742);
   });

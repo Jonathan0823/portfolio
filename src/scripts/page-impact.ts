@@ -14,7 +14,6 @@ import {
   type ShockwaveDetail,
 } from './cursor-math';
 
-/** content worth kicking: things a reader would call "a thing on the page", not layout wrappers */
 const KICKABLE =
   'h1,h2,h3,p,li,dt,dd,figure,img,svg,nav a,button,[data-skill-row],[data-skill],[data-stat],[data-project],[data-pixel-btn]';
 const KICK_MS = 540;
@@ -25,7 +24,6 @@ interface Kickable {
   cy: number;
 }
 
-/** Visible content, outermost match only (a paragraph moves its own links with it), centred where it sits now. */
 function pickKickable(): Kickable[] {
   const vw = innerWidth,
     vh = innerHeight;
@@ -33,7 +31,6 @@ function pickKickable(): Kickable[] {
   for (const el of document.querySelectorAll<HTMLElement>(KICKABLE)) {
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || r.right < 0 || r.bottom < 0 || r.left > vw || r.top > vh) continue;
-    // a full-screen figure would drag the whole page's backdrop around
     if (r.width > vw * 0.95 && r.height > vh * 0.6) continue;
     const style = getComputedStyle(el);
     if (style.visibility === 'hidden' || style.display === 'none' || style.position === 'fixed') continue;
@@ -55,10 +52,6 @@ function pickKickable(): Kickable[] {
   return picked;
 }
 
-/**
- * The front reaches the element at `delay`, throws it away from the epicentre, and it springs back with a damped overshoot.
- * Composite 'add' so it rides on top of any transform the element already has (reveal animations, tilts).
- */
 function kick(el: Element, dx: number, dy: number, rotate: number, delay: number): void {
   const rest = 'translate(0px,0px) rotate(0deg) scale(1)';
   const frames: Keyframe[] = [{ offset: 0, transform: rest }];
@@ -75,14 +68,12 @@ function kick(el: Element, dx: number, dy: number, rotate: number, delay: number
   el.animate(frames, { duration: KICK_MS, delay, composite: 'add', easing: 'linear' });
 }
 
-/** A short shake of main, not the cursor's own canvases, which live on body. */
 function shake(amplitude: number): void {
   const steps = 16;
   const frames: Keyframe[] = [];
   for (let i = 0; i <= steps; i++) {
     const u = i / steps;
     const k = amplitude * Math.exp(-4 * u) * (1 - u);
-    // the last frame is exactly at rest so nothing is left offset
     const x = i === steps ? 0 : Math.cos(Math.PI * 2 * 3.5 * u) * k;
     const y = i === steps ? 0 : Math.sin(Math.PI * 2 * 4.5 * u + 1) * k * 0.6;
     frames.push({ offset: u, transform: `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)` });
@@ -92,7 +83,6 @@ function shake(amplitude: number): void {
   }
 }
 
-/** a faint warm wash from the epicentre, only at near-full charge */
 function flash(x: number, y: number): void {
   const el = document.createElement('div');
   el.setAttribute('aria-hidden', 'true');
@@ -102,11 +92,9 @@ function flash(x: number, y: number): void {
   const animation = el.animate([{ opacity: 0.15 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' });
   animation.onfinish = done;
   animation.oncancel = done;
-  // belt and braces: a throttled tab never fires onfinish
   setTimeout(done, 500);
 }
 
-/** A viewport-wide pixel ring at constant speed, thinning and cooling behind its leading edge. */
 function drawFront(x: number, y: number, farthest: number, speed: number, charge: number): void {
   const vw = innerWidth,
     vh = innerHeight;
@@ -131,7 +119,6 @@ function drawFront(x: number, y: number, farthest: number, speed: number, charge
     const thick = (3 + 1.5 * charge) * (1 - 0.55 * t);
     const keep = 1 - t * 0.75;
     const inner = Math.max(0, radius - thick);
-    // enough rays that the ring has no gaps at its current circumference
     const rays = Math.max(8, Math.ceil(radius * Math.PI * 2 * 1.3));
     for (let k = 0; k < rays; k++) {
       const angle = (k / rays) * Math.PI * 2,
@@ -153,10 +140,6 @@ function drawFront(x: number, y: number, farthest: number, speed: number, charge
   setTimeout(() => canvas.remove(), duration + 400);
 }
 
-/**
- * A charged release hitting the page: the front crosses the viewport, content is kicked as it arrives,
- * main shakes, and listeners get SHOCKWAVE_EVENT. Below the impact threshold it does nothing.
- */
 export function pageImpact(x: number, y: number, charge: number): void {
   const impact = impactStrength(charge);
   if (impact.ramp <= 0) return;
@@ -167,10 +150,8 @@ export function pageImpact(x: number, y: number, charge: number): void {
   for (const { el, cx, cy } of nearestFirst.slice(0, KICK_CAP)) {
     const distance = Math.hypot(cx - x, cy - y);
     const fall = kickFalloff(distance, farthest);
-    // straight up when it is under the epicentre, since there is no direction to throw it
     const ux = distance < 1 ? 0 : (cx - x) / distance,
       uy = distance < 1 ? -1 : (cy - y) / distance;
-    // alternate the twist so neighbours do not all lean the same way
     const sign = hash(Math.floor(cx), Math.floor(cy), 31) < 0.5 ? -1 : 1;
     kick(el, ux * impact.kick * fall, uy * impact.kick * fall, impact.rotate * sign * fall, arrivalMs(distance, speed));
   }

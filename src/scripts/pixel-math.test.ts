@@ -63,7 +63,6 @@ describe('stepField', () => {
   });
 
   it('keeps the band under darkTop to the darkest layer, and the rest as it was', () => {
-    // a phone-sized hero, where the lighter layers reach up under the nav
     const plain = createField(390, 200),
       dark = createField(390, 200);
     stepField(plain, 0.8, 1.3, 0.94, { runoff: true });
@@ -76,7 +75,6 @@ describe('stepField', () => {
 
   it('leaves a drained body its whole palette, darkening only the indigo share of its depth', () => {
     const f = createField(390, 200);
-    // a body a few rows deep under a band far taller than it is
     stepField(f, 0.8, 1.3, 0.94, { runoff: true, darkTop: 400, coverage: 0.2 });
     expect(Array.from(f.bucket).some((k) => k > 1)).toBe(true);
   });
@@ -180,7 +178,6 @@ describe('stepField mold', () => {
   it('shows letter cells in the dark colour above the body, and hides them behind it', () => {
     const plain = createField(1440, 336),
       moulded = createField(1440, 336);
-    // far under the horizon the field is empty by itself
     const x = 40,
       deep = plain.hostRows - 1,
       behind = 5;
