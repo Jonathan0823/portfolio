@@ -19,7 +19,7 @@ const PUSH_S = 0.08;
 const DWELL_S = 0.034;
 export const FIX_HOP_PX = 18;
 
-const PROUD_BOB_S = 0.2;
+const PROUD_BOB_S = 0.15;
 export const PROUD_S = 0.3;
 const PROUD_LIFT_PX = 10;
 
